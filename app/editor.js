@@ -1,10 +1,9 @@
 // Editor de parâmetros de um bloco: páginas, knobs, listas e interruptores.
 // A descrição dos parâmetros vem de f9-params.json, gerado no computador do utilizador
 // pelo importador (tools/import-fm9edit.py) a partir da sua cópia do FM9-Edit.
-import { blockInfo, buildEdit } from './protocol.js';
+import { blockInfo } from './protocol.js';
 import { t as tr } from './i18n.js';
 import { PeqGraph, fmtFreq } from './peqgraph.js';
-import { BlockGraph, graphKind, LIVE, ADSR_MARK } from './blockgraphs.js';
 import { cabListName, irNumber } from './irpicker.js';
 
 // categoria do bloco (protocol.js) -> prefixo usado no FM9-Edit
@@ -17,9 +16,6 @@ const FAMILY = {
   resonator: 'RESONATOR', plex: 'PLEX', fbreturn: 'FDBKRET', multiplexer: 'MULTIPLEXER', irplayer: 'IRPLAYER',
   looper: 'LOOPER',
 };
-
-// nomes das bandas de um EQ gráfico: frequências (31, 1k, 1.6K, 10k…) ou Low/Mid/High/Bass/Treble/Presence
-const GEQ_LABEL = /^(\d+(\.\d+)?\s*[kK]?|Low|Low Mid|Mid|High Mid|High|Bass|Treble|Presence)$/;
 
 function familyKey(info) {
   if (info.category === 'modifier') return 'MODIFIER';
@@ -47,6 +43,7 @@ export class BlockEditor {
     this.pageName = null;
     this.controls = new Map(); // param -> {el, def, ctl}
     this.dragging = null;
+    this.manualValueText = new Map(); // valores digitados, preservados contra retorno arredondado do dispositivo
     this.condTexts = new Map(); // param -> texto atual (para condições)
   }
 
@@ -102,7 +99,6 @@ export class BlockEditor {
   }
 
   close() {
-    this.dropGraph();
     this.block = null;
     this.root.classList.add('hidden');
     this.root.innerHTML = '';
@@ -114,6 +110,7 @@ export class BlockEditor {
     const dev = this.getDevice();
     this.block = blockId;
     this.controls.clear();
+    this.manualValueText.clear();
     this.condTexts.clear();
     this.root.classList.remove('hidden');
     const info = blockInfo(blockId);
@@ -248,8 +245,7 @@ export class BlockEditor {
     const mix = this.root.querySelector('#edMixer');
     main.innerHTML = '';
     mix.innerHTML = '';
-    main.classList.remove('ed-peq', 'ed-geq');
-    this.dropGraph();
+    main.classList.remove('ed-peq');
     this.controls.clear();
     this.peq = null;
     this.peqBands = null;
@@ -278,145 +274,8 @@ export class BlockEditor {
     }
     clearTimeout(this._modScan);
     this._modScan = setTimeout(() => this.scanModifiers(), 300);
-    if (this.isGeqPage(page)) this.layoutGeq(page, main, mix);
     if (this.famKey === 'PEQ' || (this.famKey === 'GLOBAL' && page.controls.some((c) => /^Frequency \d$/.test(c.label)))) this.layoutPeq(page, main, mix);
-    for (const p of this.setupGraph(page, main)) toRead.add(p);
     dev.getParams(this.block, [...toRead]);
-  }
-
-  // ------------------------------------------------------------------ gráficos ao vivo (compressor, LFO, ADSR, delay, reverb, filtro)
-  dropGraph() {
-    clearInterval(this._livePoll);
-    this._livePoll = null;
-    this.bgraph?.destroy();
-    this.bgraph = null;
-    this.graphParams = null;
-  }
-
-  // devolve os parâmetros que o gráfico precisa (alguns estão noutras páginas)
-  setupGraph(page, main) {
-    if (!this.fam || this.famKey === 'MODIFIER') return [];
-    // nome → parâmetros (pela ordem em que aparecem; a página atual primeiro)
-    const idx = new Map();
-    const addPage = (pg, only) => {
-      const local = new Map();
-      for (const c of pg.controls) {
-        if (!this.fam.params[c.param]) continue;
-        if (only && idx.has(c.label)) continue;
-        if (!local.has(c.label)) local.set(c.label, []);
-        if (!local.get(c.label).includes(c.param)) local.get(c.label).push(c.param);
-      }
-      for (const [k, v] of local) if (!idx.has(k)) idx.set(k, v);
-    };
-    addPage(page, false);
-    for (const pg of this.currentPages()) if (pg !== page) addPage(pg, true);
-    const param = (label, n = 0) => idx.get(label)?.[n];
-    const has = (label, n = 0) => param(label, n) !== undefined;
-    const onPage = (label) => page.controls.some((c) => c.label === label && this.fam.params[c.param]);
-    const kind = graphKind(this.famKey, page.name, has, onPage);
-    if (!kind) return [];
-    const used = new Set();
-    const ed = this;
-    const ctx = {
-      has,
-      num(label, n = 0) { const p = param(label, n); if (p === undefined) return null; used.add(p); return ed.numValue(p); },
-      text(label, n = 0) { const p = param(label, n); if (p === undefined) return null; used.add(p); return ed.textValue(p); },
-      get type() { return ed.fam.typeParam !== null ? ed.textValue(ed.fam.typeParam) : ''; },
-    };
-    this.bgraph = new BlockGraph(main, kind, ctx, { famKey: this.famKey });
-    this.bgraph.draw(); // marca os parâmetros usados
-    this.graphParams = used;
-    if (this.fam.typeParam !== null) used.add(this.fam.typeParam);
-    this.startLive(page);
-    return [...used];
-  }
-
-  // meters da FM9 (redução de ganho) e posição da ADSR, perguntados continuamente como no FM9-Edit
-  startLive(page) {
-    const dev = this.getDevice();
-    const meters = LIVE[this.famKey];
-    const mark = this.famKey === 'CONTROLLERS' ? ADSR_MARK[page.name] : undefined;
-    if (!dev?.state.connected || (!meters && mark === undefined)) return;
-    const block = this.block;
-    const graph = this.bgraph;
-    let misses = 0, busy = false;
-    const ask = (pid) => dev.query(0x19, block, pid, buildEdit(dev.model, 0x19, block, pid, 0), 400);
-    this._livePoll = setInterval(async () => {
-      if (busy || this.bgraph !== graph || document.hidden) return;
-      busy = true;
-      try {
-        if (meters) {
-          const out = [];
-          for (const m of meters) {
-            const r = await ask(m.pid);
-            if (!r || !Number.isFinite(r.value)) { out.length = 0; break; }
-            out.push({ db: m.minDb + clamp01(r.value) * (m.maxDb - m.minDb) - m.maxDb, minDb: m.minDb - m.maxDb });
-          }
-          misses = out.length ? 0 : misses + 1;
-          if (this.bgraph === graph) graph.setLive(out.length ? out : null);
-        } else {
-          const r = await ask(mark);
-          misses = r && Number.isFinite(r.value) ? 0 : misses + 1;
-          if (this.bgraph === graph) graph.setLive(r && Number.isFinite(r.value) ? { pos: clamp01(r.value) } : null);
-        }
-      } finally { busy = false; }
-      // a FM9 não responde (outro firmware?): deixa de perguntar
-      if (misses >= 5 && this.bgraph === graph) { clearInterval(this._livePoll); this._livePoll = null; }
-    }, 150);
-  }
-
-  // valor numérico nas unidades que a FM9 mostra (ms, Hz, dB, %); enquanto se arrasta, pela escala
-  numValue(param) {
-    const def = this.fam.params[param];
-    const st = this.getDevice().paramState(this.block, param);
-    if (!def) return null;
-    let scaled = null;
-    if (st?.value !== undefined) {
-      scaled = (def.kind & 0xf0) === 0x40 && def.min > 0 ? def.min * (def.max / def.min) ** st.value : def.min + st.value * (def.max - def.min);
-    }
-    this._unitF = this._unitF || new Map();
-    const key = `${this.famKey}:${param}`;
-    const m = this.dragging !== param && st?.text && /(-?\d+(?:\.\d+)?)\s*(k)?\s*(hz|db|ms|s\b|%)?/i.exec(st.text);
-    // texto sem unidades: a escala da própria descrição é mais fiável (o texto pode ser outra coisa)
-    if (m && (m[3] || scaled === null)) {
-      let v = parseFloat(m[1]);
-      const unit = (m[3] || '').toLowerCase();
-      if (m[2] && unit === 'hz') v *= 1000;
-      if (unit === 's') v *= 1000; // tempos sempre em ms
-      if (scaled) this._unitF.set(key, v / scaled);
-      return v;
-    }
-    if (scaled === null) return null;
-    const f = this._unitF.get(key);
-    return f ? scaled * f : scaled;
-  }
-
-  textValue(param) {
-    const def = this.fam.params[param];
-    const i = this.enumIndex(param);
-    if (def?.values?.length && i !== null) return def.values[i] ?? null;
-    return this.getDevice().paramState(this.block, param)?.text ?? null;
-  }
-
-  // ------------------------------------------------------------------ EQ gráfico: faders verticais, como no FM9-Edit
-  isGeqPage(page) {
-    // o bloco GEQ, os EQs do Setup e as páginas "Graphic EQ" de outros blocos (Wah, Drive, Amp…)
-    const bands = page.controls.filter((c) => !c.mixer && c.widget === 'knob' && GEQ_LABEL.test(c.label));
-    if (this.famKey === 'GEQ' || this.famKey === 'GLOBAL') return bands.length >= 3;
-    return bands.length >= 5 && bands.filter((c) => /^\d/.test(c.label)).length >= 5;
-  }
-
-  layoutGeq(page, main, mix) {
-    const wrap = document.createElement('div');
-    wrap.className = 'geq';
-    for (const c of page.controls) {
-      const ctl = this.controls.get(c.param);
-      if (!ctl) continue;
-      if (!c.mixer && c.widget === 'knob' && GEQ_LABEL.test(c.label)) wrap.append(ctl.el);
-    }
-    for (const el of [...main.children]) mix.append(el);
-    main.replaceChildren(wrap);
-    main.classList.add('ed-geq');
   }
 
   // ------------------------------------------------------------------ EQ paramétrico: gráfico + bandas em colunas
@@ -579,8 +438,8 @@ export class BlockEditor {
       r.onpointerdown = () => (this.dragging = ctl.param);
       r.onpointerup = r.onblur = () => (this.dragging = null);
       r.oninput = () => {
+        this.manualValueText.delete(ctl.param);
         this.getDevice().setParamNorm(this.block, ctl.param, Number(r.value) / 1000);
-        if (this.bgraph && this.graphParams?.has(ctl.param)) this.bgraph.draw();
         if (this.peq) {
           const tx = this.peqText(ctl.param);
           if (tx) el.querySelector('.ctl-text').textContent = tx;
@@ -588,6 +447,13 @@ export class BlockEditor {
           if (i >= 0) this.peq.active = i;
           this.peq.draw();
         }
+      };
+      const value = el.querySelector('.ctl-text');
+      value.title = tr('Click to edit');
+      value.style.cursor = 'text';
+      value.onclick = (e) => {
+        e.stopPropagation();
+        this.editControlValue(ctl.param, def, value, r);
       };
       r.ondblclick = () => this.getDevice().getParam(this.block, ctl.param);
     }
@@ -597,6 +463,104 @@ export class BlockEditor {
   }
 
   // acende as luzes dos parâmetros que já têm modifier (pergunta à FM9 um a um)
+  editControlValue(param, def, text, range) {
+    if (text.querySelector('.ctl-value-edit')) return;
+    const oldText = text.textContent;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.className = 'ctl-value-edit';
+    input.value = oldText;
+    input.style.width = '100%';
+    text.replaceChildren(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      let real = NaN;
+      let match = null;
+      if (save) {
+        match = /^\s*(?:Q\s*)?([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?)\s*(kHz|Hz|dB|%|ms|s|deg|°)?\s*$/i.exec(input.value);
+        if (match) {
+          const number = Number(match[1].replace(',', '.'));
+          const suffix = (match[2] || '').toLowerCase();
+          const factor = Number(def.scale) || 1;
+          const displayFactor = suffix === 'khz' ? 1000
+            : suffix === 's' && Number(def.unit) === 4 ? 1000
+              : 1;
+          // Scale maps the displayed unit to the stored real value.
+          real = number * displayFactor / factor;
+          if (!Number.isFinite(real)) real = NaN;
+        }
+      }
+      text.textContent = oldText;
+      if (!save) return;
+      if (!Number.isFinite(real)) {
+        const color = text.style.color;
+        text.style.color = '#e5484d';
+        setTimeout(() => { text.style.color = color; }, 350);
+        return;
+      }
+      const min = Number(def.min);
+      const max = Number(def.max);
+      real = Math.max(min, Math.min(max, real));
+      // Keep parameter precision: the slider is only a coarse visual indicator.
+      const norm = this.normOf(param, real);
+      const sliderValue = String(Math.round(norm * 1000));
+      range.value = sliderValue;
+
+      // Match the normal label's precision and unit, but show the exact entered
+      // value (formatted only, never quantized to the slider step).
+      const oldUnit = (oldText.match(/(kHz|Hz|dB|%|ms|s|deg|°)\s*$/i) || [])[1] || '';
+      const numericDisplay = oldText.match(/[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)/);
+      let decimals;
+      if (numericDisplay && /[.,]/.test(numericDisplay[0])) {
+        decimals = numericDisplay[0].split(/[.,]/)[1].length;
+      } else {
+        // If the label is not yet populated, use the precision implied by step.
+        const step = Math.abs(Number(def.step));
+        decimals = 0;
+        if (step > 0 && Number.isFinite(step)) {
+          for (let places = 0; places <= 10; places++) {
+            if (Math.abs(step - Number(step.toFixed(places))) <= 1e-9 * Math.max(1, step)) {
+              decimals = places;
+              break;
+            }
+          }
+        }
+      }
+      const prefix = /^\s*Q\s*/i.test(oldText) ? 'Q ' : '';
+      const factor = Number(def.scale) || 1;
+      const oldDisplayFactor = oldUnit.toLowerCase() === 'khz' ? 1000
+        : oldUnit.toLowerCase() === 's' && Number(def.unit) === 4 ? 1000
+          : 1;
+      const displayValue = real * factor / oldDisplayFactor;
+      const signPrefix = displayValue > 0 && numericDisplay?.[0].startsWith('+') ? '+' : '';
+      const displayText = `${prefix}${signPrefix}${displayValue.toFixed(decimals)}${oldUnit ? ` ${oldUnit}` : ''}`;
+      this.manualValueText.set(param, displayText);
+      text.textContent = displayText;
+
+      // Send the exact normalized float once through the established device path.
+      this.getDevice().setParamNorm(this.block, param, norm);
+      if (this.peq) {
+        this.peqLocal = this.peqLocal || new Map();
+        this.peqLocal.set(param, real);
+        const i = this.peqBands.findIndex((b) => Object.values(b).includes(param));
+        if (i >= 0) this.peq.active = i;
+        this.peq.draw();
+      }
+    };
+    input.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    };
+    input.onblur = () => finish(true);
+    input.onclick = (e) => e.stopPropagation();
+  }
+
   async scanModifiers() {
     const dev = this.getDevice();
     const block = this.block;
@@ -678,7 +642,7 @@ export class BlockEditor {
       return;
     }
     const txt = el.querySelector('.ctl-text');
-    if (txt) txt.textContent = this.peqText(param) || st?.text || (st ? '' : '…');
+    if (txt && !txt.querySelector('.ctl-value-edit')) txt.textContent = this.manualValueText.get(param) || this.peqText(param) || st?.text || (st ? '' : '…');
     if (!st || st.value === undefined) return;
     const sel = el.querySelector('select');
     if (sel) {
@@ -700,10 +664,6 @@ export class BlockEditor {
       return;
     }
     this.updateControl(param);
-    if (this.bgraph && this.graphParams?.has(param)) {
-      clearTimeout(this._gDraw);
-      this._gDraw = setTimeout(() => this.bgraph?.draw(), 30);
-    }
     if (this.peq) {
       const i = (this.peqBands || []).findIndex((b) => Object.values(b).includes(param));
       if (i >= 0 && this.dragging === param) this.peq.active = i;
@@ -730,5 +690,3 @@ function rangeLabels(def) {
   for (let v = def.min; v <= def.max && out.length < 512; v++) out.push(String(v));
   return out;
 }
-
-function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
