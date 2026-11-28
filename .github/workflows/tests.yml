@@ -1,0 +1,13 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/test_core.mjs
+      - run: bash -n install.sh && bash -n tools/f9-linux-wav
+      - run: python3 -m py_compile tools/import-fm9edit.py tools/translations.py

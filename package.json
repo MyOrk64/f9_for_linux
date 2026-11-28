@@ -1,0 +1,10 @@
+{
+  "name": "f9-for-linux",
+  "version": "0.15.1",
+  "description": "Open-source editor for the Fractal Audio FM9 that runs natively on Linux",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/test_core.mjs"
+  }
+}

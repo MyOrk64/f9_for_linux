@@ -1,0 +1,31 @@
+# Teste da janela de modifiers (modo demo). Precisa de um f9-params.json lido da FM9 (com a flag de modifier).
+# Uso: python3 tests/ui_modifiers.py   (com a app servida em http://127.0.0.1:17924/)
+import os
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"])
+    pg = b.new_page(viewport={"width": 1440, "height": 950}, locale="en-US")
+    errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type=="error" and errs.append(m.text))
+    pg.goto("http://127.0.0.1:17924/")
+    pg.click("#btnDemo"); pg.wait_for_selector("#main:not(.hidden)")
+    pg.wait_for_selector("#grid .gcell.cat-amp")
+    pg.click("#grid .gcell.cat-amp"); pg.wait_for_timeout(1200)
+    dots = pg.query_selector_all("#editor .mod-dot")
+    print("dots", len(dots), [d.evaluate("e => e.closest('.ctl').querySelector('.ctl-label').textContent") for d in dots][:6])
+    lab = dots[0].evaluate("e => e.closest('.ctl').querySelector('.ctl-label').textContent")
+    sel = f"#editor .ctl:has(.ctl-label:text-is('{lab}')) .mod-dot"
+    ctl = pg.query_selector(sel)
+    ctl.click(); pg.wait_for_selector("#modDialog[open]")
+    pg.select_option("#modDialog [data-source]", label="PEDAL 1") if "PEDAL 1" in pg.inner_text("#modDialog [data-source]") else pg.select_option("#modDialog [data-source]", index=10)
+    pg.wait_for_selector("#modDialog .mod-body .ctl:not([data-param='0'])", timeout=5000)
+    pg.wait_for_timeout(600)
+    print("controls", pg.eval_on_selector_all("#modDialog .mod-body .ctl-label", "els => els.map(e => e.textContent)"))
+    pg.screenshot(path="/tmp/modifier.png")
+    pg.click("#modDialog .dialog-actions button")
+    pg.wait_for_timeout(900)
+    print("lit", "on" in (pg.get_attribute(sel, "class") or ""))
+    pg.click(sel); pg.wait_for_selector("#modDialog[open]"); pg.wait_for_timeout(500)
+    pg.click("#modDialog [data-remove]"); pg.wait_for_timeout(300)
+    pg.click("#modDialog .dialog-actions button"); pg.wait_for_timeout(900)
+    print("after remove lit", "on" in (pg.get_attribute(sel, "class") or ""))
+    print("errors", errs); b.close()

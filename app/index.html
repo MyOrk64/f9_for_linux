@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F9 for Linux</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">F9</span><span class="brand-sub">for Linux</span></div>
+
+    <div class="conn">
+      <span id="status" class="pill off" data-i18n="Disconnected">Disconnected</span>
+      <select id="portSelect" data-i18n-title="MIDI port"></select>
+      <button id="btnConnect" class="btn primary" data-i18n="Connect">Connect</button>
+      <button id="btnDemo" class="btn ghost" data-i18n="Demo mode" data-i18n-title="Try it with a simulated FM9">Demo mode</button>
+    </div>
+
+    <div class="tools">
+      <span id="devInfo" class="dim"></span>
+      <button id="btnControllers" class="btn ghost" data-i18n="Controllers" data-i18n-title="LFOs, ADSR, sequencer, envelope, scene controllers">Controllers</button>
+      <button id="btnSetup" class="btn ghost" data-i18n="Setup" data-i18n-title="Global settings, I/O, output EQ, MIDI">Setup</button>
+      <button id="btnIR" class="btn ghost" data-i18n-title="Import IRs (User Cabs)">IRs</button>
+      <button id="btnLog" class="btn ghost">MIDI</button>
+      <button id="btnSettings" class="btn ghost" data-i18n-title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <div id="empty" class="empty">
+    <h1 data-i18n="Connect your FM9">Connect your FM9</h1>
+    <p data-i18n-html="empty.p1"></p>
+    <p class="dim" data-i18n-html="empty.p2"></p>
+    <p id="emptyError" class="error"></p>
+  </div>
+
+  <main id="main" class="layout hidden">
+    <aside class="panel presets">
+      <div class="panel-head">
+        <h2 data-i18n="Presets">Presets</h2>
+        <button id="btnScan" class="btn small" data-i18n="Read names">Read names</button>
+      </div>
+      <input id="presetSearch" class="search" type="search" data-i18n-placeholder="Search by name or number…">
+      <div id="scanProgress" class="progress hidden"><div></div></div>
+      <ol id="presetList" class="preset-list"></ol>
+    </aside>
+
+    <section class="center">
+      <div class="hero">
+        <button id="btnPrev" class="btn nav" data-i18n-title="Previous preset (←)">‹</button>
+        <div class="hero-text">
+          <div id="presetNum" class="preset-num">---</div>
+          <div id="presetName" class="preset-name" data-i18n-title="Double-click to rename">—</div>
+        </div>
+        <button id="btnNext" class="btn nav" data-i18n-title="Next preset (→)">›</button>
+      </div>
+
+      <div class="section-title"><span data-i18n="Scenes">Scenes</span> <span class="dim" data-i18n="(keys 1–8; double-click to rename)"></span></div>
+      <div id="scenes" class="scenes"></div>
+
+      <div class="grid-head">
+        <div class="section-title" data-i18n="Grid">Grid</div>
+        <div id="gridTools" class="grid-tools">
+          <button class="btn small" data-tool="edit" data-i18n-title="Edit / add blocks">✎ <span data-i18n="Edit"></span></button>
+          <button class="btn small" data-tool="link" data-i18n-title="Connect a cable">⟶ <span data-i18n="Connect"></span></button>
+          <button class="btn small" data-tool="unlink" data-i18n-title="Remove a cable">✂ <span data-i18n="Disconnect"></span></button>
+          <button class="btn small" data-tool="move" data-i18n-title="Move blocks, rows or columns">✥ <span data-i18n="Move"></span></button>
+          <button class="btn small" data-tool="copy" data-i18n-title="Copy a block (with all its parameters)">⧉ <span data-i18n="Copy"></span></button>
+          <button class="btn small" data-tool="paste" data-i18n-title="Paste the copied block into an empty cell">📋 <span data-i18n="Paste"></span></button>
+          <button class="btn small" data-tool="delete" data-i18n-title="Delete a block">🗑 <span data-i18n="Delete"></span></button>
+          <span class="spacer"></span>
+          <button class="btn small" data-savecopy data-i18n="Save a copy…" data-i18n-title="Save this preset to another number"></button>
+          <button class="btn small primary" data-save data-i18n="Save preset" data-i18n-title="Save the preset on the FM9"></button>
+        </div>
+      </div>
+      <div id="grid" class="grid"></div>
+      <p id="gridMsg" class="grid-msg"></p>
+
+      <div class="section-title"><span data-i18n="Blocks">Blocks</span> <span class="dim" data-i18n="(click a block to edit it; the circle turns it on/off)"></span></div>
+      <div id="blocks" class="blocks"></div>
+      <p id="blocksEmpty" class="dim hidden" data-i18n="Loading the preset's blocks…"></p>
+      <section id="editor" class="editor hidden"></section>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <h3 data-i18n="Tempo">Tempo</h3>
+        <div class="tempo">
+          <button id="btnTempoDown" class="btn small">−</button>
+          <div class="bpm"><span id="bpm">---</span><small>BPM</small></div>
+          <button id="btnTempoUp" class="btn small">+</button>
+        </div>
+        <button id="btnTap" class="btn tap">TAP <span id="beat" class="led"></span></button>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="Tuner">Tuner</h3>
+        <button id="btnTuner" class="btn wide" data-i18n="Turn tuner on"></button>
+        <div id="tuner" class="tuner">
+          <div class="tuner-note"><span id="tunerNote">–</span><small id="tunerString"></small></div>
+          <div class="tuner-scale"><div class="tuner-center"></div><div id="tunerNeedle" class="tuner-needle"></div></div>
+          <div id="tunerCents" class="dim center-text">&nbsp;</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Looper</h3>
+        <div class="looper">
+          <button class="btn small" data-looper="record">● Rec</button>
+          <button class="btn small" data-looper="play">▶ Play</button>
+          <button class="btn small" data-looper="undo">↶ Undo</button>
+          <button class="btn small" data-looper="once">1× Once</button>
+          <button class="btn small" data-looper="reverse">⇄ Rev</button>
+          <button class="btn small" data-looper="half">½ Half</button>
+        </div>
+        <div id="looperStatus" class="looper-status dim" data-i18n="Stopped"></div>
+      </div>
+    </aside>
+  </main>
+
+  <section id="logPanel" class="log hidden">
+    <div class="log-head">
+      <strong data-i18n="MIDI monitor">MIDI monitor</strong>
+      <label><input id="logPolls" type="checkbox"> <span data-i18n="show automatic requests"></span></label>
+      <span class="spacer"></span>
+      <button id="btnLogPause" class="btn small" data-i18n="Pause"></button>
+      <button id="btnLogClear" class="btn small" data-i18n="Clear"></button>
+      <button id="btnLogSave" class="btn small" data-i18n="Save…"></button>
+    </div>
+    <pre id="logBody"></pre>
+  </section>
+
+  <dialog id="addBlock" class="add-dialog">
+    <form method="dialog">
+      <h2><span data-i18n="Add a block"></span> <span class="dim" data-where></span></h2>
+      <input type="search" class="search" data-search data-i18n-placeholder="Search (amp, delay, reverb…)">
+      <div class="add-list" data-list></div>
+      <div class="dialog-actions"><button class="btn" data-i18n="Cancel"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="irPicker" class="irpick-dialog">
+    <form method="dialog">
+      <div class="irpick-head">
+        <h2><span data-i18n="Choose IR"></span> <span class="dim" data-title></span></h2>
+        <button class="btn small ghost" data-i18n-title="Close">✕</button>
+      </div>
+      <div class="irpick-bar">
+        <div class="ed-tabs" data-banks></div>
+        <input type="search" class="search" data-search data-i18n-placeholder="Search by name or number…">
+        <button type="button" class="btn small" data-refresh data-i18n="Reload from FM9" data-i18n-title="Read the User Cab names again from the FM9"></button>
+      </div>
+      <p class="dim small" data-info></p>
+      <div class="irpick-list" data-list></div>
+    </form>
+  </dialog>
+
+  <dialog id="irDialog" class="ir-dialog">
+    <form method="dialog">
+      <h2 data-i18n="Import IRs to the FM9"></h2>
+      <p class="dim" data-i18n-html="ir.help"></p>
+      <label class="field"><span data-i18n=".syx files"></span>
+        <input type="file" accept=".syx" multiple data-files>
+      </label>
+      <p class="dim small" data-count></p>
+      <div class="ir-slot">
+        <label class="field"><span data-i18n="User Cab (slot 1–1024)"></span>
+          <input type="number" min="1" max="1024" value="1" data-slot>
+        </label>
+        <button type="button" class="btn small" data-free data-i18n="Find empty"></button>
+        <span data-slotname></span>
+      </div>
+      <div class="progress hidden" data-progress><div></div></div>
+      <p data-status class="ir-status"></p>
+      <ul class="ir-log" data-log></ul>
+      <div class="dialog-actions">
+        <button class="btn" data-i18n="Close"></button>
+        <button type="button" class="btn primary" data-import data-i18n="Import"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="defsDialog" class="ir-dialog">
+    <form method="dialog">
+      <h2 data-i18n="Set up block editing"></h2>
+      <p class="notice hidden" data-first data-i18n-html="defs.first"></p>
+      <p class="dim" data-i18n-html="defs.help"></p>
+      <label class="field"><span data-i18n="FM9-Edit installer (.exe) from fractalaudio.com"></span>
+        <input type="file" accept=".exe,.zip,application/zip,application/x-msdownload" data-exe>
+      </label>
+      <div class="progress hidden" data-progress><div></div></div>
+      <p data-status class="ir-status"></p>
+      <div class="dialog-actions">
+        <button class="btn" data-close data-i18n="Close"></button>
+        <button type="button" class="btn primary" data-start data-i18n="Read from the FM9"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="modDialog" class="mod-dialog">
+    <form method="dialog">
+      <h2 data-title></h2>
+      <p class="dim hidden" data-missing data-i18n="Read the block parameters again to edit modifiers (⚙ → Set up block editing…)."></p>
+      <div class="mod-source">
+        <label class="field"><span data-i18n="Source"></span><select data-source></select></label>
+        <button type="button" class="btn small" data-remove data-i18n="Remove modifier"></button>
+      </div>
+      <p class="dim" data-hint data-i18n="Choose a Source to attach a modifier to this parameter."></p>
+      <div class="mod-body editor" data-body></div>
+      <div class="dialog-actions"><button class="btn primary" data-i18n="Close"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2 data-i18n="Settings"></h2>
+      <label class="field"><span data-i18n="Language"></span>
+        <select id="language"></select>
+      </label>
+      <label class="field"><span data-i18n="FM9 MIDI channel (for changing presets)"></span>
+        <select id="midiChannel"></select>
+      </label>
+      <p class="dim" data-i18n-html="settings.channel"></p>
+      <label class="field-inline"><input id="presetOffset" type="checkbox"> <span data-i18n="Number presets from 1 (like FM9-Edit)"></span></label>
+      <h3 data-i18n="For the tuner and tempo to work in real time"></h3>
+      <p class="dim" data-i18n-html="settings.realtime"></p>
+      <h3 data-i18n="Block parameters"></h3>
+      <p id="defsStatus" class="dim"></p>
+      <p><button type="button" class="btn" id="btnDefsSetup" data-i18n="Set up block editing…"></button></p>
+      <label class="field"><span data-i18n="Load an f9-params.json"></span>
+        <input id="defsFile" type="file" accept=".json,application/json">
+      </label>
+      <p class="dim" data-i18n-html="settings.defs"></p>
+      <div class="dialog-actions"><button class="btn primary" data-i18n="Close"></button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

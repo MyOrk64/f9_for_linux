@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Gets .wav IRs ready to import with FM9-Edit running in Bottles:
+#   1. copies the .wav files to C:\IRs inside the FM9-Edit bottle
+#   2. opens the Wine Explorer in that folder, in the same bottle
+# Then drag them from the Explorer into an empty slot in Tools → Manage Cabs and click Save.
+#
+# Usage:  f9-linux-wav file1.wav [file2.wav ...]
+#         f9-linux-wav            (no files: asks which ones, if zenity is installed)
+# Optional variable: F9_BOTTLE=bottle-name
+
+set -uo pipefail
+
+ROOT="$HOME/.var/app/com.usebottles.bottles/data/bottles/bottles"
+BOTTLE="${F9_BOTTLE:-${FM9_BOTTLE:-FM9-Edit}}"
+
+say() {
+    echo "$1"
+    if [[ ! -t 1 ]] && command -v notify-send >/dev/null 2>&1; then notify-send "F9 for Linux" "$1"; fi
+}
+
+if [[ ! -d "$ROOT/$BOTTLE" ]]; then
+    for d in "$ROOT"/*/; do
+        if [[ -f "$d/drive_c/Program Files/Fractal Audio/FM9-Edit/FM9-Edit.exe" ]]; then
+            BOTTLE="$(basename "$d")"
+            break
+        fi
+    done
+fi
+if [[ ! -d "$ROOT/$BOTTLE" ]]; then
+    say "Could not find the FM9-Edit bottle in Bottles. Give its name with: F9_BOTTLE=name f9-linux-wav file.wav"
+    exit 1
+fi
+
+files=("$@")
+if [[ ${#files[@]} -eq 0 ]] && command -v zenity >/dev/null 2>&1; then
+    START="$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME")/"
+    sel="$(zenity --file-selection --multiple --separator=$'\n' --title='.wav IRs for the FM9' \
+        --file-filter='WAV IRs | *.wav *.WAV' --filename="$START" 2>/dev/null)" || exit 0
+    mapfile -t files <<< "$sel"
+fi
+
+DEST="$ROOT/$BOTTLE/drive_c/IRs"
+mkdir -p "$DEST"
+n=0
+for f in "${files[@]}"; do
+    [[ -z "$f" ]] && continue
+    case "${f,,}" in
+        *.wav) ;;
+        *) echo "Skipping (not a .wav): $f"; continue ;;
+    esac
+    if cp -f -- "$f" "$DEST/"; then n=$((n + 1)); else echo "Could not copy: $f"; fi
+done
+
+flatpak run --command=bottles-cli com.usebottles.bottles run -b "$BOTTLE" -e 'C:\windows\explorer.exe' -a 'C:\IRs' >/dev/null 2>&1 &
+
+if [[ $n -gt 0 ]]; then
+    say "$n IR(s) in C:\\IRs. In FM9-Edit (Tools → Manage Cabs), drag them from the Explorer into an empty slot and click Save."
+else
+    say "Opened C:\\IRs in the Wine Explorer. Drag the .wav files into an empty slot in Manage Cabs and click Save."
+fi

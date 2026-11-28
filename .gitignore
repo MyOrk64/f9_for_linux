@@ -1,0 +1,10 @@
+# gerados localmente, a partir dos ficheiros de cada utilizador (não distribuir)
+f9-params.json
+!app/f9-params.json
+*.pcapng
+*.syx
+*.wav
+FM9-Edit*.exe
+effectDefinitions_*.cache
+__pycache__/
+node_modules/
