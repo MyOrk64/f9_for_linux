@@ -51,7 +51,8 @@
       {
         "provider": "github",
         "owner": "cp1975-byte",
-        "repo": "f9_for_linux"
+        "repo": "f9_for_linux",
+        "releaseType": "release"
       }
     ]
   }

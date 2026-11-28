@@ -1,5 +1,6 @@
 name: release
-# Gera o AppImage, o .deb, o .rpm e o pacote do Arch (.pacman) e publica-os nos Releases quando se envia uma tag vX.Y.Z
+# Gera o AppImage, o .deb, o .rpm e o pacote do Arch (.pacman) e publica logo a release (sem rascunho),
+# quando se envia uma tag vX.Y.Z ou com Actions → release → Run workflow
 on:
   push:
     tags: ['v*']
@@ -18,5 +19,12 @@ jobs:
       - run: node tests/test_core.mjs
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --linux --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # se a release já existia como rascunho (versões antigas do workflow), publica-a e marca-a como a mais recente
+      - name: Publish the release
+        run: |
+          V=$(node -p "require('./package.json').version")
+          gh release edit "v$V" --draft=false --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
