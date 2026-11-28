@@ -97,6 +97,10 @@ O protocolo vem da especificação pública *"Axe-Fx III MIDI for Third-Party De
 
 Para guardar presets, mover blocos e gerir cabs é preciso capturar essas ações no FM9-Edit com o Wireshark (interface `usbmon` do Bus da FM9). Faz uma ação por captura e anota o que fizeste.
 
+## Pacotes prontos
+
+Em [Releases](https://github.com/cp1975-byte/f9_for_linux/releases) há AppImage (qualquer distribuição), .deb (Debian/Ubuntu/Mint) e .rpm (Fedora/openSUSE), com o Chromium incluído.
+
 ## Licença
 
 GPL-3.0-or-later. Ver [LICENSE](LICENSE).

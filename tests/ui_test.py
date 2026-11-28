@@ -250,6 +250,16 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#editor .ed-title')?.textContent === 'Controllers'")
     page.keyboard.press("Escape")
 
+    # backup: guardar o preset atual num .syx
+    page.click("#btnBackup")
+    page.wait_for_selector("#backupDialog[open]")
+    with page.expect_download(timeout=15000) as dl:
+        page.click("#backupDialog [data-current]")
+    assert dl.value.suggested_filename.endswith(".syx"), dl.value.suggested_filename
+    page.wait_for_function("document.querySelector('#backupDialog [data-status]').textContent.includes('Saved')")
+    page.screenshot(path=f"{outdir}/12-backup.png")
+    page.keyboard.press("Escape")
+
     # preparar a edição dos blocos: ficheiro errado e depois o FM9-Edit.exe (se existir nesta máquina)
     import os
     page.set_viewport_size({"width": 1440, "height": 900})

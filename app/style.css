@@ -363,3 +363,7 @@ dialog h3 { margin: 16px 0 4px; }
 .mod-body .ed-head, .mod-body .ed-tabs { display: none; }
 .mod-body .ctl[data-param="0"] { display: none; }
 .ed-outdated { display: flex; align-items: center; gap: 12px; justify-content: space-between; font-size: 13px; }
+.backup-range { display: flex; align-items: flex-end; gap: 10px; }
+.backup-range input { width: 70px; }
+#backupDialog h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+#backupDialog.busy [data-current], #backupDialog.busy [data-range], #backupDialog.busy [data-system] { pointer-events: none; opacity: .5; }

@@ -5,6 +5,7 @@ import {
   tunerCents, LOOPER_BUTTONS, editCmd, gridCmd, SHUNT_BASE, colOf, rowOf, cellOf, MOVE_STEP,
   presetCmd, blockInfo, BLOCKS, IR, irCmd, userCabId, parseIrSyx,
   DEFS, DEF_BLOCKS, GLOBAL_PARAMS, CAB_LISTS, defsCmd, parseBlockInfo, parseParamDef, MOD, modCmd,
+  DUMP, dumpCmd, frameOk,
 } from './protocol.js';
 
 const EDIT_GAP_MS = 25; // ritmo máximo de envio ao rodar um knob
@@ -482,6 +483,49 @@ export class FM9Device extends EventTarget {
     return p;
   }
 
+  // ---------------------------------------------------------------- backups
+  // Pede um backup e junta as mensagens até ao rodapé. Devolve os bytes do .syx (ou null).
+  requestDump(kind, msg, timeout = 4000) {
+    const spec = DUMP[kind];
+    const run = () => new Promise((resolve) => {
+      if (!this.state.connected) { resolve(null); return; }
+      let frames = [];
+      let timer = null;
+      const finish = (ok) => {
+        clearTimeout(timer);
+        this._bulk = null;
+        resolve(ok ? new Uint8Array(frames.flat()) : null);
+      };
+      const arm = () => { clearTimeout(timer); timer = setTimeout(() => finish(false), timeout); };
+      this._bulk = {
+        fns: [spec.head, spec.chunk, spec.foot],
+        onFrame: (b) => {
+          if (!frameOk(b)) { finish(false); return; }
+          if (b[5] === spec.head) frames = [b];
+          else if (frames.length) frames.push(b);
+          arm();
+          if (b[5] === spec.foot && frames.length) finish(true);
+        },
+      };
+      arm();
+      this.send(msg);
+    });
+    // um backup de cada vez, e depois dos pedidos que já estão na fila
+    const p = (this._qchain || Promise.resolve()).then(run, run);
+    this._qchain = p;
+    return p;
+  }
+
+  // backup de um preset (0-based), tal como guardado na FM9
+  backupPreset(n) {
+    return this.requestDump('PRESET', dumpCmd.preset(this.model, n));
+  }
+
+  // backup do sistema: definições globais e foot controller
+  backupSystem() {
+    return this.requestDump('SYSTEM', dumpCmd.system(this.model), 8000);
+  }
+
   // ---------------------------------------------------------------- modifiers
   // nº do bloco do modifier ligado a um parâmetro (0 = nenhum; null = sem resposta)
   async modifierOf(block, param) {
@@ -734,6 +778,12 @@ export class FM9Device extends EventTarget {
     }
     if (status !== 0xf0) {
       this.emit('log', { dir: 'in', bytes });
+      return;
+    }
+    // partes de um backup (presets ou sistema): vão para quem o pediu, sem encher o monitor MIDI
+    const d = this._bulk;
+    if (d && bytes.length > 7 && bytes[4] === this.model && d.fns.includes(bytes[5])) {
+      d.onFrame(bytes);
       return;
     }
 

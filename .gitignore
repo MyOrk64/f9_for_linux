@@ -8,3 +8,5 @@ FM9-Edit*.exe
 effectDefinitions_*.cache
 __pycache__/
 node_modules/
+node_modules/
+dist/

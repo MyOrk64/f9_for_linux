@@ -148,6 +148,19 @@ class FakeFM9 {
         const text = cur.raw !== null ? String(cur.raw) : (cur.v * 10).toFixed(2);
         return this.sx(FN_EDIT, [...d.slice(0, 6), ...pack35(floatToU32(cur.v)), 0, 0, 0x20, 0, ...packText(text)]);
       }
+      case 0x03: { // backup de um preset: 0x77 + 8 × 0x78 + 0x79 (conteúdo inventado, tamanhos reais)
+        const n = (d[0] << 7) | d[1];
+        this.sx(0x77, [0, (n >> 7) & 0x7f, n & 0x7f, 0, 0]);
+        for (let c = 0; c < 8; c++) this.sx(0x78, Array.from({ length: 3074 }, (_, i) => (i * 7 + c + n) & 0x7f));
+        this.sx(0x79, [1, 2, 3]);
+        break;
+      }
+      case 0x43: { // backup do sistema: 0x51 + 4 × 0x52 + 0x53 (encurtado)
+        this.sx(0x51, [0, 0x20, 0]);
+        for (let c = 0; c < 4; c++) this.sx(0x52, Array.from({ length: 3074 }, (_, i) => (i + c) & 0x7f));
+        this.sx(0x53, [0, 0, 0]);
+        break;
+      }
       case FN.FIRMWARE:
         return this.sx(FN.FIRMWARE, [12, 0, 0, 1, 4, 0, 0]);
       case FN.PRESET_INFO: {

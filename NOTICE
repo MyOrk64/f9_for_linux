@@ -1,0 +1,13 @@
+F9 for Linux
+Copyright (C) 2026 the F9 for Linux contributors. Licensed under GPL-3.0-or-later (see LICENSE).
+
+Acknowledgements
+----------------
+Some FM9 protocol facts used here were learned from the documentation of the ForgeFX (MIT,
+Copyright (c) 2026 sKuhLight) and forgefx-midi (Apache-2.0) projects, https://github.com/sKuhLight:
+  - preset backup: request function 0x03 with the preset number, reply 0x77 / 0x78 / 0x79
+  - system backup: request function 0x43, reply 0x51 / 0x52 / 0x53
+No code was copied from those projects; the implementation in this repository is original.
+
+"Fractal Audio", "FM9", "FM9-Edit" and "Axe-Fx" are trademarks of Fractal Audio Systems.
+This project is not affiliated with or endorsed by Fractal Audio Systems.

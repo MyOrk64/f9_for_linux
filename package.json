@@ -1,10 +1,53 @@
 {
   "name": "f9-for-linux",
-  "version": "0.15.1",
+  "productName": "F9 for Linux",
+  "version": "0.16.0",
   "description": "Open-source editor for the Fractal Audio FM9 that runs natively on Linux",
   "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/cp1975-byte/f9_for_linux",
+  "author": {
+    "name": "cp1975-byte",
+    "email": "cp1975-byte@users.noreply.github.com"
+  },
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
-    "test": "node tests/test_core.mjs"
+    "test": "node tests/test_core.mjs",
+    "start": "electron .",
+    "dist": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.cp1975byte.f9forlinux",
+    "productName": "F9 for Linux",
+    "executableName": "f9-for-linux",
+    "artifactName": "F9-for-Linux-${version}-${arch}.${ext}",
+    "files": [
+      "app/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "linux": {
+      "target": ["AppImage", "deb", "rpm"],
+      "category": "AudioVideo",
+      "icon": "build/icon.png",
+      "synopsis": "Editor for the Fractal Audio FM9",
+      "description": "Edit presets, scenes, the grid, blocks, modifiers, Setup and IRs of a Fractal Audio FM9 over USB MIDI, natively on Linux.",
+      "desktop": {
+        "StartupWMClass": "F9 for Linux",
+        "Keywords": "fractal;fm9;guitar;midi;editor;"
+      }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "cp1975-byte",
+        "repo": "f9_for_linux"
+      }
+    ]
   }
 }

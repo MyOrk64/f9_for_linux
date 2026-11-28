@@ -10,7 +10,7 @@ Interface in English, Português, Español and Français (⚙ Settings → Langu
 
 [Leia em português](README.pt.md)
 
-## What it does (version 0.10)
+## What it does (version 0.16)
 
 - **Presets**: list with names, search, change preset, rename, save, save a copy to another number.
 - **Scenes**: switch (keys 1–8), rename.
@@ -19,6 +19,7 @@ Interface in English, Português, Español and Français (⚙ Settings → Langu
 - **Blocks**: bypass, channels A–D, full parameter editing with the same pages as FM9-Edit. The Parametric EQ has a response graph with draggable bands (drag = frequency/gain, mouse wheel = Q).
 - **Cab block**: one-click IR picker for Factory, Legacy and User banks.
 - **Setup** (global settings: Config, Audio/I/O, input levels, output EQs, MIDI/Remote) and **Controllers** (LFOs, ADSR, sequencer, envelope, scene controllers).
+- **Backup**: save the current preset, a range of presets or all of them, and the system settings (global + foot controller) to `.syx` files.
 - **IRs**: import User Cab `.syx` files directly to the unit (one or many, into empty slots).
 - **Tempo**, **tuner**, **looper**, and a **MIDI monitor**.
 - **Demo mode** with a simulated FM9, to try it without the unit.
@@ -36,6 +37,16 @@ Repeat it after a firmware update. Users who already run FM9-Edit in Wine/Bottle
 ### What still needs FM9-Edit
 
 - **`.wav` IRs**: Fractal converts `.wav` files with its own encoder inside FM9-Edit. The `f9-linux-wav` helper copies the files into the FM9-Edit bottle (Bottles) and opens the Wine Explorer so you can drag them into *Manage Cabs*. `.syx` IRs need no Wine at all.
+
+## Download
+
+Ready-made packages are on the [Releases](https://github.com/cp1975-byte/f9_for_linux/releases) page:
+
+- **AppImage** — any distro: make it executable (`chmod +x F9-for-Linux-*.AppImage`) and run it.
+- **.deb** — Debian, Ubuntu, Linux Mint: `sudo apt install ./F9-for-Linux-*.deb`
+- **.rpm** — Fedora, openSUSE: `sudo dnf install ./F9-for-Linux-*.rpm`
+
+These include their own Chromium (Electron), so no browser is needed. You can also install from source:
 
 ## Install
 
@@ -78,6 +89,8 @@ app/        the app (plain ES modules, no build step)
   defsbuilder.js  builds the parameter descriptions from FM9-Edit (installer or .exe) + the unit
   lzma.js       LZMA decoder used to open the FM9-Edit installer
   menu.js       right-click menus
+  backup.js     preset and system backups (.syx)
+electron/     desktop window for the AppImage / deb / rpm packages
 tools/      importer, .wav helper, translation source
 tests/      node tests (core) and a Playwright UI test
 docs/       protocol notes (Portuguese)

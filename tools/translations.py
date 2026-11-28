@@ -370,6 +370,30 @@ T = {
  "Estos parámetros de los bloques se leyeron con una versión antigua: para los modificadores, el Setup y los Controllers hay que volver a leerlos.",
  "Ces paramètres de blocs ont été lus par une ancienne version : pour les modificateurs, le Setup et les Controllers, il faut les relire."),
 "Read, but it could not be saved in the app: it will be lost when you close it.": ("Lido, mas não foi possível guardar na app: perde-se quando a fechares.", "Leído, pero no se pudo guardar en la aplicación: se perderá al cerrarla.", "Lu, mais impossible de l’enregistrer dans l’application : ce sera perdu à la fermeture."),
+"Backup": ("Backup", "Copia de seguridad", "Sauvegarde"),
+"Save presets and system settings to .syx files": ("Guardar presets e definições do sistema em ficheiros .syx", "Guardar presets y ajustes del sistema en archivos .syx", "Enregistrer les presets et les réglages système dans des fichiers .syx"),
+"Save presets and the system settings from the FM9 to .syx files (the same format as FM9-Edit). This only reads from the FM9.": (
+ "Guarda presets e as definições do sistema da FM9 em ficheiros .syx (o mesmo formato do FM9-Edit). Só lê da FM9, não altera nada.",
+ "Guarda presets y los ajustes del sistema de la FM9 en archivos .syx (el mismo formato que FM9-Edit). Solo lee de la FM9.",
+ "Enregistre les presets et les réglages système du FM9 dans des fichiers .syx (le même format que FM9-Edit). Ne fait que lire le FM9."),
+"Save the current preset": ("Guardar o preset atual", "Guardar el preset actual", "Enregistrer le preset actuel"),
+"From": ("De", "Desde", "De"),
+"To": ("Até", "Hasta", "À"),
+"Save presets": ("Guardar presets", "Guardar presets", "Enregistrer les presets"),
+"System": ("Sistema", "Sistema", "Système"),
+"Save the system settings (global and foot controller)": ("Guardar as definições do sistema (globais e foot controller)", "Guardar los ajustes del sistema (globales y foot controller)", "Enregistrer les réglages système (globaux et foot controller)"),
+"Sending a backup back to the FM9 is not available yet.": ("Ainda não é possível enviar um backup de volta para a FM9.", "Aún no se puede enviar una copia de vuelta a la FM9.", "Renvoyer une sauvegarde vers le FM9 n’est pas encore possible."),
+"Reading preset {n}…": ("A ler o preset {n}…", "Leyendo el preset {n}…", "Lecture du preset {n}…"),
+"The FM9 did not send the preset.": ("A FM9 não enviou o preset.", "La FM9 no envió el preset.", "Le FM9 n’a pas envoyé le preset."),
+"Saved: {file}. The preset as stored on the FM9 (unsaved edits are not included).": (
+ "Guardado: {file}. É o preset tal como está gravado na FM9 (alterações por gravar não entram).",
+ "Guardado: {file}. Es el preset tal como está guardado en la FM9 (los cambios sin guardar no se incluyen).",
+ "Enregistré : {file}. C’est le preset tel qu’il est stocké dans le FM9 (les modifications non enregistrées ne sont pas incluses)."),
+"Saved: {file} ({n} presets).": ("Guardado: {file} ({n} presets).", "Guardado: {file} ({n} presets).", "Enregistré : {file} ({n} presets)."),
+"Not read: {list}.": ("Não lidos: {list}.", "No leídos: {list}.", "Non lus : {list}."),
+"Reading the system settings…": ("A ler as definições do sistema…", "Leyendo los ajustes del sistema…", "Lecture des réglages système…"),
+"The FM9 did not send the system backup.": ("A FM9 não enviou o backup do sistema.", "La FM9 no envió la copia del sistema.", "Le FM9 n’a pas envoyé la sauvegarde système."),
+"Saved: {file}.": ("Guardado: {file}.", "Guardado: {file}.", "Enregistré : {file}."),
 }
 
 import glob, re

@@ -535,3 +535,40 @@ export const modCmd = {
   get: (m, block, param) => buildEdit(m, MOD.GET, block, param, 0),
   add: (m, block, param) => buildEdit(m, MOD.ADD, block, param, 0),
 };
+
+// ---------------------------------------------------------------------------
+// Backups (factos documentados pelos projetos ForgeFX / forgefx-midi — ver NOTICE)
+//   Preset:  pedido fn 0x03 [nº do preset, 14 bits, byte alto primeiro]
+//            resposta 0x77 (cabeçalho) + 0x78 × N (8 na FM9, 3082 bytes cada) + 0x79 (rodapé)
+//            Confirmado numa FM9 (firmware 11) pelo ForgeFX.
+//   Sistema: pedido fn 0x43 sem dados
+//            resposta 0x51 (cabeçalho) + 0x52 × N + 0x53 (rodapé): definições globais e foot controller
+// ---------------------------------------------------------------------------
+export const DUMP = {
+  PRESET: { request: 0x03, head: 0x77, chunk: 0x78, foot: 0x79 },
+  SYSTEM: { request: 0x43, head: 0x51, chunk: 0x52, foot: 0x53 },
+};
+
+export const dumpCmd = {
+  preset: (m, n) => buildSysex(m, DUMP.PRESET.request, [(n >> 7) & 0x7f, n & 0x7f]),
+  system: (m) => buildSysex(m, DUMP.SYSTEM.request, []),
+};
+
+// uma mensagem SysEx completa e com checksum certo?
+export function frameOk(bytes) {
+  const n = bytes.length;
+  return n >= 7 && bytes[0] === 0xf0 && bytes[n - 1] === 0xf7 && checksum(bytes.slice(0, n - 2)) === bytes[n - 2];
+}
+
+// Divide um ficheiro .syx de backup em presets (cada um: 0x77 … 0x79). Devolve [{frames, bytes}]
+export function splitPresetDumps(bytes, model = DEFAULT_MODEL) {
+  const out = [];
+  let cur = null;
+  for (const f of splitSysex(bytes)) {
+    if (f[4] !== model) continue;
+    if (f[5] === DUMP.PRESET.head) cur = [f];
+    else if (cur && f[5] === DUMP.PRESET.chunk) cur.push(f);
+    else if (cur && f[5] === DUMP.PRESET.foot) { cur.push(f); out.push(cur); cur = null; }
+  }
+  return out.map((frames) => ({ frames, bytes: frames.flat() }));
+}

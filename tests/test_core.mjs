@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildSysex, parseSysex, checksum, cmd, to14, from14, blockInfo, presetChangeMessages, FN } from '../app/protocol.js';
 import { FM9Device } from '../app/device.js';
 import { createFakeMIDIAccess } from '../app/simulator.js';
-import { GLOBAL_PARAMS } from '../app/protocol.js';
+import { GLOBAL_PARAMS, splitPresetDumps, frameOk } from '../app/protocol.js';
 import { parseXml, extractExe } from '../app/defsbuilder.js';
 import { lzmaDecodeRaw } from '../app/lzma.js';
 
@@ -414,6 +414,23 @@ await test('modifiers: ver, criar e tirar (0x39 / 0x3A / Source = NONE)', async 
   dev.removeModifier(slot);
   await wait(150);
   assert.equal(await dev.modifierOf(95, 5), 0);
+  dev.disconnect();
+  dev.access._fm9.stop();
+});
+
+await test('backup: um preset (0x77/0x78/0x79) e o sistema (0x51/0x52/0x53)', async () => {
+  const dev = new FM9Device(createFakeMIDIAccess());
+  const g = dev.guessPorts();
+  await dev.connect(g.input, g.output);
+  await wait(250);
+  const p = await dev.backupPreset(401);
+  assert.ok(p && p.length === 13 + 8 * 3082 + 11, `tamanho ${p?.length}`);
+  const parts = splitPresetDumps(p);
+  assert.equal(parts.length, 1);
+  assert.equal(parts[0].frames.length, 10);
+  assert.ok(parts[0].frames.every(frameOk));
+  const sys = await dev.backupSystem();
+  assert.ok(sys && sys[5] === 0x51 && sys[sys.length - 7 - 4] !== undefined);
   dev.disconnect();
   dev.access._fm9.stop();
 });

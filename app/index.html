@@ -23,6 +23,7 @@
       <button id="btnControllers" class="btn ghost" data-i18n="Controllers" data-i18n-title="LFOs, ADSR, sequencer, envelope, scene controllers">Controllers</button>
       <button id="btnSetup" class="btn ghost" data-i18n="Setup" data-i18n-title="Global settings, I/O, output EQ, MIDI">Setup</button>
       <button id="btnIR" class="btn ghost" data-i18n-title="Import IRs (User Cabs)">IRs</button>
+      <button id="btnBackup" class="btn ghost" data-i18n="Backup" data-i18n-title="Save presets and system settings to .syx files">Backup</button>
       <button id="btnLog" class="btn ghost">MIDI</button>
       <button id="btnSettings" class="btn ghost" data-i18n-title="Settings">⚙</button>
     </div>
@@ -209,6 +210,29 @@
       <p class="dim" data-hint data-i18n="Choose a Source to attach a modifier to this parameter."></p>
       <div class="mod-body editor" data-body></div>
       <div class="dialog-actions"><button class="btn primary" data-i18n="Close"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="backupDialog" class="ir-dialog">
+    <form method="dialog">
+      <h2 data-i18n="Backup"></h2>
+      <p class="dim" data-i18n="Save presets and the system settings from the FM9 to .syx files (the same format as FM9-Edit). This only reads from the FM9."></p>
+      <h3 data-i18n="Presets"></h3>
+      <p><button type="button" class="btn" data-current data-i18n="Save the current preset"></button></p>
+      <div class="backup-range">
+        <label class="field"><span data-i18n="From"></span><input data-from inputmode="numeric" size="5"></label>
+        <label class="field"><span data-i18n="To"></span><input data-to inputmode="numeric" size="5"></label>
+        <button type="button" class="btn" data-range data-i18n="Save presets"></button>
+      </div>
+      <h3 data-i18n="System"></h3>
+      <p><button type="button" class="btn" data-system data-i18n="Save the system settings (global and foot controller)"></button></p>
+      <div class="progress hidden" data-progress><div></div></div>
+      <p data-status class="ir-status"></p>
+      <p class="dim small" data-i18n="Sending a backup back to the FM9 is not available yet."></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-cancel data-i18n="Stop"></button>
+        <button class="btn primary" data-i18n="Close"></button>
+      </div>
     </form>
   </dialog>
 

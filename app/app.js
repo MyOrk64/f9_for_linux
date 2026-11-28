@@ -7,6 +7,7 @@ import { IrPicker } from './irpicker.js';
 import { t, applyStatic, LANGS, getLang, setLang } from './i18n.js';
 import { DefsSetup } from './defsetup.js';
 import { ModifierDialog } from './modeditor.js';
+import { BackupDialog } from './backup.js';
 import {
   blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN,
 } from './protocol.js';
@@ -416,6 +417,8 @@ function bind() {
   document.querySelectorAll('[data-looper]').forEach((b) => (b.onclick = () => device?.looper(b.dataset.looper)));
 
   $('btnIR').onclick = () => irImporter.open();
+  const backup = new BackupDialog($('backupDialog'), () => device);
+  $('btnBackup').onclick = () => backup.open();
   // Setup (bloco Global) e Controladores abrem no mesmo editor dos blocos
   const openSystem = (id) => {
     if (!device?.state.connected) return;
@@ -490,7 +493,7 @@ function bind() {
   };
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && editor.block !== null && !$('settings').open && !$('defsDialog').open && !$('modDialog').open) { editor.close(); queueRender(); return; }
+    if (e.key === 'Escape' && editor.block !== null && !$('settings').open && !$('defsDialog').open && !$('modDialog').open && !$('backupDialog').open) { editor.close(); queueRender(); return; }
     if (!device?.state.connected || e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowLeft') device.stepPreset(-1);
     else if (e.key === 'ArrowRight') device.stepPreset(1);
