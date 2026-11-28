@@ -1,5 +1,5 @@
 name: release
-# Gera o AppImage, o .deb e o .rpm e publica-os nos Releases quando se envia uma tag vX.Y.Z
+# Gera o AppImage, o .deb, o .rpm e o pacote do Arch (.pacman) e publica-os nos Releases quando se envia uma tag vX.Y.Z
 on:
   push:
     tags: ['v*']
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
       - run: node tests/test_core.mjs
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --linux --publish always

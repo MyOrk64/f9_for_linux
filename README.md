@@ -45,6 +45,7 @@ Ready-made packages are on the [Releases](https://github.com/cp1975-byte/f9_for_
 - **AppImage** — any distro: make it executable (`chmod +x F9-for-Linux-*.AppImage`) and run it.
 - **.deb** — Debian, Ubuntu, Linux Mint: `sudo apt install ./F9-for-Linux-*.deb`
 - **.rpm** — Fedora, openSUSE: `sudo dnf install ./F9-for-Linux-*.rpm`
+- **.pacman** — Arch, Manjaro, EndeavourOS: `sudo pacman -U ./F9-for-Linux-*.pacman`
 
 These include their own Chromium (Electron), so no browser is needed. You can also install from source:
 

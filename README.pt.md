@@ -99,7 +99,7 @@ Para guardar presets, mover blocos e gerir cabs é preciso capturar essas açõe
 
 ## Pacotes prontos
 
-Em [Releases](https://github.com/cp1975-byte/f9_for_linux/releases) há AppImage (qualquer distribuição), .deb (Debian/Ubuntu/Mint) e .rpm (Fedora/openSUSE), com o Chromium incluído.
+Em [Releases](https://github.com/cp1975-byte/f9_for_linux/releases) há AppImage (qualquer distribuição), .deb (Debian/Ubuntu/Mint) e .rpm (Fedora/openSUSE) e .pacman (Arch/Manjaro/EndeavourOS), com o Chromium incluído.
 
 ## Licença
 

@@ -1,7 +1,7 @@
 {
   "name": "f9-for-linux",
   "productName": "F9 for Linux",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "Open-source editor for the Fractal Audio FM9 that runs natively on Linux",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/cp1975-byte/f9_for_linux",
@@ -32,7 +32,12 @@
       "package.json"
     ],
     "linux": {
-      "target": ["AppImage", "deb", "rpm"],
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm",
+        "pacman"
+      ],
       "category": "AudioVideo",
       "icon": "build/icon.png",
       "synopsis": "Editor for the Fractal Audio FM9",
