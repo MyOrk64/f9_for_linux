@@ -367,3 +367,34 @@ dialog h3 { margin: 16px 0 4px; }
 .backup-range input { width: 70px; }
 #backupDialog h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
 #backupDialog.busy [data-current], #backupDialog.busy [data-range], #backupDialog.busy [data-system] { pointer-events: none; opacity: .5; }
+
+/* afinador em ecrã grande */
+.tuner { position: relative; }
+.tuner-big-btn { position: absolute; top: 0; right: 0; }
+.tuner.big { position: fixed; inset: 0; z-index: 5000; background: #0b0c0e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; padding: 5vw; }
+.tuner.big .tuner-note { font-size: 22vh; line-height: 1; }
+.tuner.big .tuner-note small { font-size: 4vh; display: block; text-align: center; }
+.tuner.big .tuner-scale { width: 80vw; height: 6vh; }
+.tuner.big #tunerCents { font-size: 4vh; }
+.tuner.big .tuner-big-btn { top: 16px; right: 16px; font-size: 20px; }
+
+/* EQ gráfico: faders verticais */
+.ed-controls.ed-geq { display: block; }
+.geq { display: flex; gap: 4px; align-items: stretch; justify-content: space-between; padding: 10px 6px; border: 1px solid var(--line); border-radius: 8px; background: #07080a; overflow-x: auto; }
+.geq .ctl { flex: 1 1 0; min-width: 42px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: transparent; border: 0; }
+.geq .ctl .ctl-label { font-size: 11px; text-align: center; white-space: nowrap; }
+.geq .ctl .ctl-text { font-size: 10px; color: var(--dim); }
+.geq .ctl input[type=range] { writing-mode: vertical-lr; direction: rtl; width: 26px; height: 170px; margin: 0; }
+.geq .ctl .ctl-text { order: 0; }
+.geq .ctl input[type=range] { order: 1; }
+.geq .ctl .ctl-label { order: 2; }
+.mod-graph { display: block; width: 260px; height: 200px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 6px; }
+.mod-dialog .mod-body.hidden ~ .mod-graph, .mod-dialog:not(:has(.mod-body:not(.hidden))) .mod-graph { display: none; }
+
+/* gráficos dos blocos (compressor, LFO, ADSR, delay, reverb, filtro) */
+.bgraph { position: relative; grid-column: 1 / -1; height: 190px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #07080a; margin-bottom: 4px; }
+.bgraph canvas { position: absolute; left: 0; top: 0; display: block; }
+.bgraph-cap { position: absolute; right: 8px; top: 6px; font: 11px var(--mono, ui-monospace, monospace); color: #c9d1d9; pointer-events: none; background: rgba(7, 8, 10, .7); padding: 2px 6px; border-radius: 4px; }
+.bgraph-cap:empty { display: none; }
+.bgraph-dynamics { height: 230px; }
+.bgraph-lfo2 { height: 170px; }

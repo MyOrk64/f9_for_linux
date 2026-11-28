@@ -413,6 +413,11 @@ function bind() {
   $('btnTempoDown').onclick = () => device?.state.tempo && device.setTempo(device.state.tempo - 1);
   $('btnTempoUp').onclick = () => device?.state.tempo && device.setTempo(device.state.tempo + 1);
   $('btnTap').onclick = () => device?.tap();
+  // afinador em ecrã grande (para ver de longe, ao vivo)
+  $('btnTunerBig').onclick = () => {
+    const big = $('tuner').classList.toggle('big');
+    if (big && device?.state.connected && !device.state.tuner.on) device.setTuner(true);
+  };
   $('btnTuner').onclick = () => device && device.setTuner(!device.state.tuner.on);
   document.querySelectorAll('[data-looper]').forEach((b) => (b.onclick = () => device?.looper(b.dataset.looper)));
 
@@ -493,6 +498,7 @@ function bind() {
   };
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('tuner').classList.contains('big')) { $('tuner').classList.remove('big'); return; }
     if (e.key === 'Escape' && editor.block !== null && !$('settings').open && !$('defsDialog').open && !$('modDialog').open && !$('backupDialog').open) { editor.close(); queueRender(); return; }
     if (!device?.state.connected || e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowLeft') device.stepPreset(-1);

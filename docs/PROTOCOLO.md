@@ -132,3 +132,8 @@ Função 0x01, comandos:
   Auto Engage 10, PC Reset 11, Off Value 12, Scale 13, Offset 14, Release 15, Update Rate 16, Channel 17, Damping 24.
 - Tirar: SET_RAW Source = 0 (NONE). Depois disso 0x39 responde 0.
 - `0x19` (modifier, 18) dá a posição atual da entrada (para o cursor do gráfico).
+
+## Monitores ao vivo e curvas dos gráficos
+
+- `0x19 (bloco, parâmetro)` devolve um valor normalizado 0..1 de um parâmetro de monitorização. O FM9-Edit pergunta-o continuamente enquanto a página está aberta. Usados pela app: compressor 25 (redução de ganho, −40..0 dB), gate 13 (−60..0 dB), multibanda 28/29/30 (−30..0 dB), posição da ADSR 1/2 nos Controllers 123/125 (0..1 ao longo do tempo), posição da fonte de um modifier 18.
+- `0x23 (bloco, graphIndex)` devolve a curva já calculada pela FM9 (até 128 float32, 7 bits). Os índices vêm do atributo `graphIndex` dos controlos `graph*` no `__block_layout.xml`. Ainda não é usado: os eixos de cada gráfico não são conhecidos, por isso a app calcula as curvas ela própria.

@@ -10,13 +10,15 @@ Interface in English, Português, Español and Français (⚙ Settings → Langu
 
 [Leia em português](README.pt.md)
 
-## What it does (version 0.16)
+## What it does (version 0.17)
 
 - **Presets**: list with names, search, change preset, rename, save, save a copy to another number.
 - **Scenes**: switch (keys 1–8), rename.
 - **Grid**: right-click menu like FM9-Edit (edit, move, bypass, channel, shunt, every block type), add and delete blocks, connect and remove cables (shunts are added automatically), move blocks anywhere, move whole rows and columns, drag and drop, copy and paste blocks with all their parameters.
 - **Modifiers**: every parameter that accepts one has a light (lit when a modifier is attached); click it to attach, edit or remove a modifier (source, min/max, start/mid/end, slope, scale, offset, attack/release, damping, auto engage…).
-- **Blocks**: bypass, channels A–D, full parameter editing with the same pages as FM9-Edit. The Parametric EQ has a response graph with draggable bands (drag = frequency/gain, mouse wheel = Q).
+- **Blocks**: bypass, channels A–D, full parameter editing with the same pages as FM9-Edit. The Parametric EQ has a response graph with draggable bands (drag = frequency/gain, mouse wheel = Q). Graphic EQ pages use vertical faders.
+- **Live graphs** (inspired by Axis): compressor / gate / multiband transfer curves with the unit's live gain-reduction meters, LFO shapes (Chorus, Flanger, Phaser, Tremolo/Panner, Controllers LFO 1 + 2), ADSR envelopes with the live position, delay echo taps (mono, stereo, ping-pong, dual), reverb decay, Filter and Wah responses, and the modifier curve with the live source position. They redraw while you turn the knobs.
+- **Big tuner**: full-screen tuner (⤢ in the tuner panel, Esc to close).
 - **Cab block**: one-click IR picker for Factory, Legacy and User banks.
 - **Setup** (global settings: Config, Audio/I/O, input levels, output EQs, MIDI/Remote) and **Controllers** (LFOs, ADSR, sequencer, envelope, scene controllers).
 - **Backup**: save the current preset, a range of presets or all of them, and the system settings (global + foot controller) to `.syx` files.

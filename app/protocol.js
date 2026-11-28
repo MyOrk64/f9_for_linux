@@ -530,7 +530,8 @@ export function parseParamDef(data) {
 // O modifier edita-se como um bloco normal (Source = parâmetro 0, Min 1, Max 2, …, Damping 24).
 // Para o tirar, Source = 0 (NONE).
 // ---------------------------------------------------------------------------
-export const MOD = { GET: 0x39, ADD: 0x3a, FIRST: 3, COUNT: 32, SOURCE: 0, DAMPING: 24 };
+export const MOD = { GET: 0x39, ADD: 0x3a, FIRST: 3, COUNT: 32, SOURCE: 0, DAMPING: 24,
+  START: 3, MID: 4, END: 5, SLOPE: 6, SCALE: 13, OFFSET: 14, XMARK: 18 };
 export const modCmd = {
   get: (m, block, param) => buildEdit(m, MOD.GET, block, param, 0),
   add: (m, block, param) => buildEdit(m, MOD.ADD, block, param, 0),

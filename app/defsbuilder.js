@@ -302,7 +302,15 @@ function parseLayouts(xmlFiles, fw) {
         const pages = [];
         for (const pg of iter(v, 'Page')) {
           if (!versionOk(pg, fw)) continue;
-          const page = { name: clean(pg.attrs.name), controls: [] };
+          const page = { name: clean(pg.attrs.name), controls: [], graphs: [] };
+          // gráficos da página: a FM9 envia a curva já calculada (0x23, bloco, graphIndex)
+          for (const g of iter(pg, 'EditorControl')) {
+            const gt = g.attrs.type || '';
+            if (gt.startsWith('graph') && g.attrs.graphIndex !== undefined && versionOk(g, fw)) {
+              const index = Number(g.attrs.graphIndex);
+              if (!page.graphs.some((x) => x.index === index)) page.graphs.push({ type: gt, index });
+            }
+          }
           if (pg.attrs.parameterName && pg.attrs.value !== undefined) {
             page.when = { param: pg.attrs.parameterName, values: ints(pg.attrs.value) };
           }
@@ -320,7 +328,7 @@ function parseLayouts(xmlFiles, fw) {
               }
             }
           }
-          if (page.controls.length) pages.push(page);
+          if (page.controls.length || page.graphs.length) pages.push(page);
         }
         if (pages.length) variants.push({ name: v.attrs.name || '', types: v.attrs.value ? ints(v.attrs.value) : null, pages });
       }
@@ -426,8 +434,9 @@ function makeFamily(pre, tid, params, ids, layoutVariants, layoutName, typeParam
         }
         ctrls.push(cc);
       }
-      if (!ctrls.length) continue;
+      if (!ctrls.length && !(pg.graphs || []).length) continue;
       const page = { name: pg.name, controls: ctrls };
+      if ((pg.graphs || []).length) page.graphs = pg.graphs;
       if (pg.when) {
         const wp = resolve(pg.when.param);
         if (wp !== null) page.when = { param: wp, values: pg.when.values };
@@ -533,5 +542,6 @@ export async function buildDefs(edit, device, firmware) {
       if (names.length) families.CABINET.params[key] = { kind: 0, unit: 0, min: 0, max: 0, scale: 0, step: 0, values: names };
     }
   }
-  return { format: 1, firmware: firmware || '', source: 'device', families };
+  // layoutVersion 2: as páginas trazem os gráficos (versões antigas da app não os guardavam)
+  return { format: 1, layoutVersion: 2, firmware: firmware || '', source: 'device', families };
 }

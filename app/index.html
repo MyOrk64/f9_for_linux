@@ -99,6 +99,7 @@
         <h3 data-i18n="Tuner">Tuner</h3>
         <button id="btnTuner" class="btn wide" data-i18n="Turn tuner on"></button>
         <div id="tuner" class="tuner">
+          <button type="button" id="btnTunerBig" class="btn small ghost tuner-big-btn" data-i18n-title="Big tuner (Esc to close)">⤢</button>
           <div class="tuner-note"><span id="tunerNote">–</span><small id="tunerString"></small></div>
           <div class="tuner-scale"><div class="tuner-center"></div><div id="tunerNeedle" class="tuner-needle"></div></div>
           <div id="tunerCents" class="dim center-text">&nbsp;</div>
@@ -208,6 +209,7 @@
         <button type="button" class="btn small" data-remove data-i18n="Remove modifier"></button>
       </div>
       <p class="dim" data-hint data-i18n="Choose a Source to attach a modifier to this parameter."></p>
+      <canvas class="mod-graph" data-graph></canvas>
       <div class="mod-body editor" data-body></div>
       <div class="dialog-actions"><button class="btn primary" data-i18n="Close"></button></div>
     </form>

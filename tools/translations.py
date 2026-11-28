@@ -346,6 +346,7 @@ T = {
  "Los parámetros de los bloques se leyeron para el firmware {old}, pero esta FM9 tiene el firmware {new}. Vuelve a leerlos: ⚙ → Preparar la edición de bloques…",
  "Les paramètres des blocs ont été lus pour le firmware {old}, mais ce FM9 a le firmware {new}. Relisez-les : ⚙ → Préparer l’édition des blocs…"),
 "Band": ("Banda", "Banda", "Bande"),
+"Big tuner (Esc to close)": ("Afinador grande (Esc para fechar)", "Afinador grande (Esc para cerrar)", "Grand accordeur (Échap pour fermer)"),
 "defs.first": (
  "<b>Bem-vindo!</b> Para editar os blocos, a F9 for Linux precisa primeiro de ler os parâmetros dos blocos. Só se faz uma vez (e outra vez depois de atualizar o firmware).",
  "<b>¡Bienvenido!</b> Para editar los bloques, F9 for Linux primero necesita leer los parámetros de los bloques. Solo se hace una vez (y otra vez tras actualizar el firmware).",

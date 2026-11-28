@@ -7,6 +7,7 @@ import { createFakeMIDIAccess } from '../app/simulator.js';
 import { GLOBAL_PARAMS, splitPresetDumps, frameOk } from '../app/protocol.js';
 import { parseXml, extractExe } from '../app/defsbuilder.js';
 import { lzmaDecodeRaw } from '../app/lzma.js';
+import { compCurve, gateCurve, dynamicsTrace, kneeWidth, lfoValue, lfoTrace, adsrTrace, echoTaps, decayDbAt, filterDb, filterKind, graphKind } from '../app/blockgraphs.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0;
@@ -433,6 +434,62 @@ await test('backup: um preset (0x77/0x78/0x79) e o sistema (0x51/0x52/0x53)', as
   assert.ok(sys && sys[5] === 0x51 && sys[sys.length - 7 - 4] !== undefined);
   dev.disconnect();
   dev.access._fm9.stop();
+});
+
+await test('gráficos dos blocos (curvas)', () => {
+  const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
+  // compressor 4:1 a −20 dB, joelho duro: abaixo do limiar não mexe; acima, 1/4 da subida
+  near(compCurve(-30, -20, 4, 0), -30);
+  near(compCurve(0, -20, 4, 0), -15);
+  near(compCurve(0, -20, Infinity, 0), -20);
+  // joelho suave: contínuo nas pontas
+  near(compCurve(-23, -20, 4, 6), -23);
+  near(compCurve(-17, -20, 4, 6), -20 + 3 / 4);
+  assert.equal(kneeWidth('MED-SOFT'), 12);
+  assert.equal(kneeWidth('???'), 6);
+  // gate: abaixo do limiar desce (ratio) com o mínimo dado pela atenuação
+  near(gateCurve(-50, -40, 2, 0), -60);
+  near(gateCurve(-50, -40, Infinity, 0, 30), -80);
+  near(gateCurve(-30, -40, 2, 0), -30);
+  const tr = dynamicsTrace({ mode: 'compressor', threshold: -20, ratio: 4, kneeDb: 0, levelDb: 3 }, [-60, 0], 61);
+  near(tr.y[60], -12);
+  // LFO
+  near(lfoValue('sine', 0), -1);
+  near(lfoValue('sine', 0.5), 1);
+  near(lfoValue('square', 0.25, { duty: 0.3 }), 1);
+  near(lfoValue('sawUp', 0.75), 0.5);
+  const l = lfoTrace({ shape: 'triangle', rateHz: 1, phaseDeg: 180 }, 101);
+  near(l.l[0], -1); near(l.r[0], 1);
+  // ADSR
+  const a = adsrTrace({ attackMs: 10, decayMs: 20, sustainMs: 30, releaseMs: 40, level01: 0.5, curve: 'linear' });
+  assert.equal(a.t[a.t.length - 1], 100);
+  near(a.v[a.v.length - 1], 0);
+  assert.deepEqual(a.segments.map((x) => x.name), ['A', 'D', 'S', 'R']);
+  // ecos: 500 ms, 50 %: 0.5, 1.0, 1.5 s com 1, 0.5, 0.25
+  const e = echoTaps({ timeMs: 500, feedbackPct: 50, routing: 'mono' });
+  near(e.taps[1].t, 1); near(e.taps[2].amp, 0.25);
+  assert.ok(!e.infinite);
+  assert.equal(echoTaps({ timeMs: 300, feedbackPct: 40, routing: 'pingpong' }).taps[1].ch, 'R');
+  assert.ok(echoTaps({ timeMs: 300, feedbackPct: 100, routing: 'mono' }).infinite);
+  // reverb: −60 dB ao fim do RT60 (depois do pre-delay)
+  near(decayDbAt(2.1, 2, 100), -60);
+  near(decayDbAt(1.1, 2, 100), -30);
+  // filtros: −3 dB na frequência de corte (Butterworth), ganho do peaking no centro
+  assert.equal(filterKind('Low-Pass'), 'lowpass');
+  near(filterDb({ kind: 'lowpass', freq: 1000, q: Math.SQRT1_2, order: 2 }, 1000), -3.0103, 1e-3);
+  near(filterDb({ kind: 'highpass', freq: 1000, q: Math.SQRT1_2, order: 2 }, 10), -80, 0.1);
+  near(filterDb({ kind: 'peak', freq: 1000, q: 1, gain: 6 }, 1000), 6, 1e-6);
+  near(filterDb({ kind: 'lowshelf', freq: 1000, q: 0.707, gain: 6 }, 10), 6, 0.01);
+  near(filterDb({ kind: 'highshelf', freq: 1000, q: 0.707, gain: -6 }, 20000), -6, 0.05);
+  // em que páginas aparece
+  const has = (l) => ['Threshold', 'Ratio', 'Time', 'Feedback', 'Rate', 'Pre-Delay'].includes(l);
+  assert.equal(graphKind('COMP', 'Basic', has), 'dynamics');
+  assert.equal(graphKind('COMP', 'Sidechain', has), null);
+  assert.equal(graphKind('DELAY', 'Time/FB', has), 'echo');
+  assert.equal(graphKind('DELAY', 'EQ', has), null);
+  assert.equal(graphKind('CHORUS', 'Basic', has), 'lfo');
+  assert.equal(graphKind('REVERB', 'Basic', has), 'decay');
+  assert.equal(graphKind('AMP', 'Basic', has), null);
 });
 
 console.log(`\n${passed} testes passaram`);
