@@ -10,13 +10,16 @@ Interface in English, Português, Español and Français (⚙ Settings → Langu
 
 [Leia em português](README.pt.md)
 
-## What it does (version 0.17)
+## What it does (version 0.17.1)
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 
 - **Presets**: list with names, search, change preset, rename, save, save a copy to another number.
 - **Scenes**: switch (keys 1–8), rename.
 - **Grid**: right-click menu like FM9-Edit (edit, move, bypass, channel, shunt, every block type), add and delete blocks, connect and remove cables (shunts are added automatically), move blocks anywhere, move whole rows and columns, drag and drop, copy and paste blocks with all their parameters.
 - **Modifiers**: every parameter that accepts one has a light (lit when a modifier is attached); click it to attach, edit or remove a modifier (source, min/max, start/mid/end, slope, scale, offset, attack/release, damping, auto engage…).
-- **Blocks**: bypass, channels A–D, full parameter editing with the same pages as FM9-Edit. The Parametric EQ has a response graph with draggable bands (drag = frequency/gain, mouse wheel = Q). Graphic EQ pages use vertical faders.
+- **Blocks**: bypass, channels A–D, full parameter editing with the same pages as FM9-Edit. The Parametric EQ has a response graph with draggable bands (drag = frequency/gain, mouse wheel = Q). Graphic EQ pages use vertical faders. Click the value next to a slider to type it (Enter applies, Esc cancels).
 - **Live graphs** (inspired by Axis): compressor / gate / multiband transfer curves with the unit's live gain-reduction meters, LFO shapes (Chorus, Flanger, Phaser, Tremolo/Panner, Controllers LFO 1 + 2), ADSR envelopes with the live position, delay echo taps (mono, stereo, ping-pong, dual), reverb decay, Filter and Wah responses, and the modifier curve with the live source position. They redraw while you turn the knobs.
 - **Big tuner**: full-screen tuner (⤢ in the tuner panel, Esc to close).
 - **Cab block**: one-click IR picker for Factory, Legacy and User banks.
@@ -93,6 +96,7 @@ app/        the app (plain ES modules, no build step)
   lzma.js       LZMA decoder used to open the FM9-Edit installer
   menu.js       right-click menus
   backup.js     preset and system backups (.syx)
+  blockgraphs.js  live block graphs (compressor, LFO, ADSR, delay, reverb, filter)
 electron/     desktop window for the AppImage / deb / rpm packages
 tools/      importer, .wav helper, translation source
 tests/      node tests (core) and a Playwright UI test
@@ -106,6 +110,8 @@ python3 tests/ui_test.py http://127.0.0.1:17910/ /tmp/shots
 ```
 
 To add or fix a translation, edit `tools/translations.py` and run it to regenerate `app/i18n.js`.
+
+Releases: bump `version` in `package.json`, add a `## X.Y.Z` section to `CHANGELOG.md` and the version to both READMEs, then run *Actions → release → Run workflow*. The packages are built and the release is published with the CHANGELOG section as its description.
 
 ## License
 

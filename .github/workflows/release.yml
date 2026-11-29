@@ -19,6 +19,11 @@ jobs:
       - run: node tests/test_core.mjs
       # as novidades desta versão têm de estar no CHANGELOG.md (vão para a descrição da release)
       - run: node tools/release_notes.mjs "$(node -p "require('./package.json').version")"
+      # e os dois READMEs têm de dizer a versão nova
+      - run: |
+          V=$(node -p "require('./package.json').version")
+          grep -q "(version $V)" README.md || { echo "README.md não diz a versão $V"; exit 1; }
+          grep -q "(versão $V)" README.pt.md || { echo "README.pt.md não diz a versão $V"; exit 1; }
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --linux --publish always
         env:

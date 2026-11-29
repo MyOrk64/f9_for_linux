@@ -1,105 +1,116 @@
-# F9 for Linux (português)
+# F9 for Linux
 
-App para controlar a **Fractal Audio FM9** em Linux, sem Wine.
-Fala diretamente com a pedaleira por MIDI USB.
+Editor open-source para a Fractal Audio FM9 em Linux, por MIDI USB (SysEx). Edita presets, cenas, blocos, modifiers, o setup e IRs (por agora só .syx), de forma nativa e sem Wine. Ainda está em desenvolvimento e longe de perfeito: PRs, relatórios de erros e melhorias ao código são muito bem-vindos!
 
-> Projeto independente, sem ligação à Fractal Audio Systems. "FM9" e "Fractal Audio" são marcas dos respetivos donos.
+Fala com a pedaleira da mesma forma que o FM9-Edit.
 
-## O que faz (versão 0.9)
+Interface em English, Português, Español e Français (⚙ Definições → Idioma).
 
-- Deteta a FM9 automaticamente e mostra a versão do firmware
-- **Presets**: lista com os 512 nomes (lidos da pedaleira e guardados), pesquisa, anterior/seguinte
-- **Cenas**: as 8 cenas com os nomes, e troca de cena com um clique
-- **Blocos**: ligar/desligar cada bloco do preset e escolher o canal A–D
-- **Tempo**: ver, ajustar e TAP, com um LED que pisca ao ritmo
-- **Afinador**: nota, corda e desvio em cêntimos
-- **Looper**: Rec, Play, Undo, Once, Reverse e Half, com o estado atual
-- Deteta mudanças feitas na própria pedaleira (footswitches, botões)
-- **Monitor MIDI**: mostra todas as mensagens enviadas e recebidas e permite guardá-las num ficheiro
-- **Editar os parâmetros dos blocos** (experimental): clica num bloco para abrir as mesmas páginas do FM9-Edit (Amp: Preamp, Power Amp, Speaker…), com knobs, listas e interruptores. Inclui a escolha do tipo (modelo de amp, de drive, de delay…)
-- **Grelha de routing** (experimental): vê os blocos e os cabos como no FM9-Edit; põe blocos em células vazias, liga e desliga cabos (com shunts automáticos nos cabos compridos), apaga blocos, **move-os para qualquer célula** (ferramenta Mover ou arrastando com o rato), move linhas e colunas inteiras e **guarda o preset** na FM9
-- **Nomes**: duplo clique no nome do preset ou de uma cena para o mudar
-- **Guardar cópia…** noutro número (avisa se esse número não estiver vazio)
-- **Copiar e colar blocos** com todos os parâmetros (o bloco colado é a instância livre seguinte: Delay 1 → Delay 2)
-- **Importar IRs** (botão IRs): envia ficheiros `.syx` de IR para os slots de User Cab (1–1024), um ou vários de uma vez, com procura de slots vazios e aviso antes de substituir um slot ocupado. Os `.wav` importam-se pelo FM9-Edit no Bottles: o comando `f9-linux-wav` (ou "Abrir com → FM9: enviar IR .wav" no gestor de ficheiros) copia-os para `C:\IRs` na bottle e abre o Explorador do Wine, de onde se arrastam para o Manage Cabs
-- **Escolher a IR do bloco Cab com um clique**: no editor do Cab (tipo Legacy), "Escolher IR…" abre a lista de Factory 1, Factory 2, User e Legacy, com pesquisa; clica numa IR e fica escolhida
-- Numeração dos presets a partir de 1, como no FM9-Edit (pode-se mudar em ⚙ Definições)
-- Atalhos de teclado: `←` `→` mudam de preset, `1`–`8` mudam de cena, `T` faz tap, `Esc` fecha o editor
+> Projeto independente, sem ligação nem aprovação da Fractal Audio Systems. "FM9", "FM9-Edit", "Axe-Fx" e "Cab-Lab" são marcas dos respetivos donos.
 
-**Ainda não faz:** reordenar/trocar presets (Manage Presets), gerir cabs ou fazer backups.
+[Read in English](README.md)
 
-Ao mover um bloco, a app leva-o passo a passo (uma casa de cada vez) por células vazias e confirma cada passo na grelha da FM9. Se a pedaleira não fizer o passo esperado, a app pára e avisa.
+## O que faz (versão 0.17.1)
 
-### Sobre a edição de parâmetros
-- As alterações ficam no preset em edição, tal como no FM9-Edit. **Não são gravadas** até carregares em **Guardar preset** (ou guardares na pedaleira). Se mudares de preset sem guardar, perdes-as.
-- **Guardar preset** grava por cima do preset atual (o número que aparece no topo). Pede confirmação antes.
-- É uma funcionalidade nova, descoberta a partir de capturas do tráfego USB. Antes de a usares a sério, faz um backup dos teus presets (Fractal-Bot ou FM9-Edit).
-- A descrição dos parâmetros (nomes, páginas, limites) **não vem com a app**. O instalador gera-a no teu computador a partir da tua cópia do FM9-Edit (ver abaixo).
+O que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md).
 
-## Instalação (Fedora)
+- **Presets**: lista com os nomes, pesquisa, mudar de preset, mudar o nome, guardar, guardar uma cópia noutro número.
+- **Cenas**: trocar (teclas 1–8) e mudar o nome.
+- **Grelha**: menu do botão direito como no FM9-Edit (editar, mover, bypass, canal, shunt, todos os tipos de bloco), pôr e apagar blocos, ligar e tirar cabos (os shunts são postos sozinhos), mover blocos para qualquer célula, mover linhas e colunas inteiras, arrastar e largar, copiar e colar blocos com todos os parâmetros.
+- **Modifiers**: cada parâmetro que aceita um tem uma luz (acesa quando já tem modifier); clica nela para pôr, editar ou tirar um modifier (fonte, min/max, start/mid/end, slope, scale, offset, attack/release, damping, auto engage…).
+- **Blocos**: bypass, canais A–D e edição completa dos parâmetros, com as mesmas páginas do FM9-Edit. O EQ paramétrico tem um gráfico com bandas que se arrastam (arrastar = frequência/ganho, roda do rato = Q). As páginas de EQ gráfico usam faders verticais. Clica no valor ao lado de um slider para o escrever (Enter aplica, Esc cancela).
+- **Gráficos ao vivo** (inspirados no Axis): curvas do compressor / gate / multibanda com os medidores de redução de ganho da pedaleira, formas do LFO (Chorus, Flanger, Phaser, Tremolo/Panner, LFO 1 + 2 dos Controllers), envolventes ADSR com a posição atual, ecos do delay (mono, stereo, ping-pong, dual), queda do reverb, resposta do Filter e do Wah, e a curva do modifier com a posição atual da fonte. Mexem enquanto rodas os botões.
+- **Afinador grande**: afinador em ecrã inteiro (⤢ no afinador, Esc para fechar).
+- **Bloco Cab**: escolha da IR com um clique, nos bancos Factory, Legacy e User.
+- **Setup** (definições globais: Config, Audio/I/O, níveis de entrada, EQs de saída, MIDI/Remote) e **Controllers** (LFOs, ADSR, sequenciador, envelope, scene controllers).
+- **Backup**: guarda o preset atual, um intervalo de presets ou todos, e as definições do sistema (globais + foot controller) em ficheiros `.syx`.
+- **IRs**: importa ficheiros `.syx` de User Cab diretamente para a pedaleira (um ou vários, para slots vazios).
+- **Tempo**, **afinador**, **looper** e um **monitor MIDI**.
+- **Modo demo** com uma FM9 simulada, para experimentar sem a pedaleira.
+
+### Parâmetros dos blocos, sem Wine
+
+A descrição dos parâmetros não vem com a app (pertence à Fractal Audio). A app gera-a no teu computador:
+
+1. Saca o **instalador do FM9-Edit para Windows** em fractalaudio.com (a versão do teu firmware). Nunca é executado.
+2. Liga a FM9 e abre **⚙ Definições → Preparar a edição dos blocos…** (ou clica num bloco).
+3. Escolhe o instalador e carrega em **Ler da FM9**. A app tira o FM9-Edit.exe do instalador sozinha (LZMA, dentro da app), lê dele as páginas e lê da pedaleira os limites dos parâmetros e as listas de opções (cerca de um minuto). Também serve um FM9-Edit.exe instalado ou um .zip com ele.
+
+Só é preciso fazer isto uma vez, e outra vez depois de cada atualização do firmware. Quem já usa o FM9-Edit no Wine/Bottles pode correr `f9-linux-import` em vez disso.
+
+### O que ainda precisa do FM9-Edit
+
+- **IRs `.wav`**: a Fractal converte os `.wav` com o seu próprio codificador dentro do FM9-Edit. O comando `f9-linux-wav` copia os ficheiros para a bottle do FM9-Edit (Bottles) e abre o Explorador do Wine para os arrastares para o *Manage Cabs*. As IRs `.syx` não precisam de Wine.
+
+## Download
+
+Os pacotes prontos estão na página [Releases](https://github.com/cp1975-byte/f9_for_linux/releases):
+
+- **AppImage** — qualquer distribuição: torna-o executável (`chmod +x F9-for-Linux-*.AppImage`) e abre-o.
+- **.deb** — Debian, Ubuntu, Linux Mint: `sudo apt install ./F9-for-Linux-*.deb`
+- **.rpm** — Fedora, openSUSE: `sudo dnf install ./F9-for-Linux-*.rpm`
+- **.pacman** — Arch, Manjaro, EndeavourOS: `sudo pacman -U ./F9-for-Linux-*.pacman`
+
+Trazem o seu próprio Chromium (Electron), por isso não precisas de navegador. Também podes instalar a partir do código:
+
+## Instalação a partir do código
+
+Precisa de `python3` e de um navegador baseado em Chromium (Chromium, Chrome, Brave, Edge, Vivaldi — nativo, Snap ou Flatpak). O Web MIDI com SysEx só existe no Chromium.
 
 ```bash
-sudo dnf install chromium        # se ainda não tiveres Chromium/Chrome/Brave
-unzip fm9-linux.zip
-cd fm9-linux
-bash install.sh
+git clone https://github.com/cp1975-byte/f9_for_linux.git
+cd f9_for_linux
+bash install.sh              # instalar ou atualizar (por utilizador, sem root)
+bash install.sh --uninstall  # remover
 ```
 
-Abre **FM9 Linux** no menu de aplicações. Na primeira vez, aceita o pedido de acesso a dispositivos MIDI.
+Isto põe **F9 for Linux** no menu de aplicações e estes comandos em `~/.local/bin`:
 
-### Parâmetros dos blocos
-O instalador procura o FM9-Edit no Wine ou no Bottles e gera a descrição dos parâmetros a partir de dois ficheiros teus: o `FM9-Edit.exe` e a cache `effectDefinitions_*.cache` (que o FM9-Edit cria quando liga à FM9). Se aparecer "Parâmetros NÃO importados":
-1. abre o FM9-Edit ligado à FM9 uma vez, até aparecer "Connected";
-2. corre `f9-linux-import`.
-
-Volta a correr `f9-linux-import` sempre que atualizares o firmware da FM9 (e o FM9-Edit).
-
-Para atualizar, volta a correr `bash install.sh` com a versão nova. Para desinstalar, corre `bash install.sh --uninstall`.
-
-### Porquê o Chromium?
-A app usa **Web MIDI**, que só os navegadores baseados em Chromium suportam por completo. Abre numa janela própria, sem barra de endereços, a partir de ficheiros guardados no teu computador (`~/.local/share/fm9-linux`), e não precisa de internet.
+| Comando | O que faz |
+|---|---|
+| `f9-linux` | abre a app |
+| `f9-linux-import` | gera a descrição dos parâmetros a partir do FM9-Edit no Wine/Bottles (opcional) |
+| `f9-linux-wav ficheiro.wav …` | envia IRs `.wav` para o FM9-Edit no Bottles (também no menu *Abrir com* do gestor de ficheiros) |
 
 ## Configuração na FM9
 
-- **Setup → MIDI/Remote → MIDI Channel**: tem de coincidir com o canal definido em ⚙ Definições (por omissão é o 1). É usado para mudar de preset.
-- **Setup → MIDI/Remote → Send Realtime Sysex = All**: necessário para o afinador e para o LED do tempo.
+- *Setup → MIDI/Remote → MIDI Channel*: tem de ser igual ao canal nas definições da app (1 por omissão).
+- *Setup → MIDI/Remote → Send Realtime Sysex*: põe em **All** para o afinador e o tempo atualizarem em tempo real.
 
 ## Problemas comuns
 
-| Sintoma | O que fazer |
-|---|---|
-| "Nenhuma porta MIDI encontrada" | Corre `aconnect -l` e confirma que aparece a FM9. Se não aparecer, liga o cabo USB a outra porta ou reinicia a pedaleira. |
-| "O acesso MIDI foi recusado" | Na janela da app, carrega `Ctrl+L` → ícone à esquerda do endereço → permite *Dispositivos MIDI*. |
-| "A pedaleira não respondeu" | Fecha o FM9-Edit (Wine) e o Fractal-Bot, se estiverem abertos, e tenta outra vez. |
-| O preset não muda | Confirma o canal MIDI (ver acima). |
-| O afinador não mostra nada | Ativa *Send Realtime Sysex* na FM9. |
-
-## Experimentar sem a pedaleira
-
-Carrega em **Modo demo**. A app liga-se a uma FM9 simulada, com presets, cenas, blocos, afinador e looper fictícios.
+- **Nenhuma porta MIDI encontrada**: vê o cabo e corre `aconnect -l`; a FM9 deve aparecer na lista.
+- **Acesso MIDI recusado**: permite "Dispositivos MIDI" nas permissões do site, na janela da app.
+- **Porta ocupada**: fecha o FM9-Edit (Wine/Bottles) e qualquer outra app que esteja a usar a FM9.
 
 ## Para programadores
 
 ```
-app/protocol.js   codificação/descodificação das mensagens SysEx e tabela de blocos
-app/device.js     ligação Web MIDI, deteção do modelo, estado, sondagem
-app/simulator.js  FM9 simulada (modo demo e testes)
-app/editor.js     editor de parâmetros dos blocos
-app/app.js        interface
-tools/import-fm9edit.py  gera f9-params.json a partir do FM9-Edit do utilizador
-docs/PROTOCOLO.md protocolo de edição (descoberto a partir de capturas USB)
-tests/            testes (node tests/test_core.mjs; tests/ui_test.py com Playwright)
+app/        a app (módulos ES simples, sem build)
+  protocol.js   enquadramento e leitura das mensagens SysEx
+  device.js     ligação e comandos da FM9
+  simulator.js  FM9 simulada para o modo demo e os testes
+  i18n.js       traduções (geradas a partir de tools/translations.py)
+  defsbuilder.js  gera a descrição dos parâmetros a partir do FM9-Edit (instalador ou .exe) + pedaleira
+  lzma.js       descodificador LZMA usado para abrir o instalador do FM9-Edit
+  menu.js       menus do botão direito
+  backup.js     backups de presets e do sistema (.syx)
+  blockgraphs.js  gráficos ao vivo dos blocos (compressor, LFO, ADSR, delay, reverb, filtro)
+electron/     janela de desktop para os pacotes AppImage / deb / rpm / pacman
+tools/      importador, ajuda para .wav, origem das traduções
+tests/      testes em node (núcleo) e um teste da interface com Playwright
+docs/       notas sobre o protocolo
 ```
 
-O protocolo vem da especificação pública *"Axe-Fx III MIDI for Third-Party Devices"* da Fractal Audio, que se aplica à família Axe-Fx III, FM3 e FM9. O formato das mensagens é `F0 00 01 74 <modelo> <função> <dados> <checksum> F7`, em que o checksum é o XOR de todos os bytes anteriores, `& 0x7F`.
+```bash
+node tests/test_core.mjs
+python3 -m http.server 17910 --directory app &
+python3 tests/ui_test.py http://127.0.0.1:17910/ /tmp/shots
+```
 
-## Próximas fases
+Para acrescentar ou corrigir uma tradução, edita `tools/translations.py` e corre-o para gerar de novo `app/i18n.js`.
 
-Para guardar presets, mover blocos e gerir cabs é preciso capturar essas ações no FM9-Edit com o Wireshark (interface `usbmon` do Bus da FM9). Faz uma ação por captura e anota o que fizeste.
-
-## Pacotes prontos
-
-Em [Releases](https://github.com/cp1975-byte/f9_for_linux/releases) há AppImage (qualquer distribuição), .deb (Debian/Ubuntu/Mint) e .rpm (Fedora/openSUSE) e .pacman (Arch/Manjaro/EndeavourOS), com o Chromium incluído.
+Releases: muda `version` no `package.json`, acrescenta uma secção `## X.Y.Z` ao `CHANGELOG.md` e a versão aos dois READMEs, e corre *Actions → release → Run workflow*. Os pacotes são gerados e a release é publicada com a secção do CHANGELOG como descrição.
 
 ## Licença
 
