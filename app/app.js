@@ -376,6 +376,28 @@ function saveLog() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+async function copyLog(button) {
+  const text = $('logBody').innerText;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand('Copy');
+    textarea.remove();
+    if (!copied) {
+      button.textContent = 'Error';
+      setTimeout(() => { button.textContent = 'Copy'; }, 1200);
+      return;
+    }
+  }
+}
+
 // ------------------------------------------------------------------ eventos
 function bind() {
   $('btnConnect').onclick = () => (device?.state.connected ? (device.disconnect(), showMain(false), queueRender()) : connect());
@@ -445,6 +467,7 @@ function bind() {
   };
   $('btnLogClear').onclick = () => { logLines.length = 0; queueLog(); };
   $('btnLogSave').onclick = saveLog;
+  $('btnLogCopy').onclick = () => copyLog($('btnLogCopy'));
 
   const chSel = $('midiChannel');
   for (let c = 1; c <= 16; c++) chSel.append(new Option(String(c), c));
