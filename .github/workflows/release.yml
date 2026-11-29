@@ -17,14 +17,17 @@ jobs:
           node-version: 22
       - run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
       - run: node tests/test_core.mjs
+      # as novidades desta versão têm de estar no CHANGELOG.md (vão para a descrição da release)
+      - run: node tools/release_notes.mjs "$(node -p "require('./package.json').version")"
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --linux --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # se a release já existia como rascunho (versões antigas do workflow), publica-a e marca-a como a mais recente
+      # publica a release (se ficou em rascunho), marca-a como a mais recente e põe as novidades do CHANGELOG.md na descrição
       - name: Publish the release
         run: |
           V=$(node -p "require('./package.json').version")
-          gh release edit "v$V" --draft=false --latest
+          node tools/release_notes.mjs "$V" > notes.md
+          gh release edit "v$V" --draft=false --latest --notes-file notes.md
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

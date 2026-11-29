@@ -1,0 +1,24 @@
+name: release notes
+# Copia as novidades do CHANGELOG.md para a descrição de todas as releases que já existem
+# (para corrigir a descrição sem refazer os pacotes): Actions → release notes → Run workflow
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          for V in $(node tools/release_notes.mjs --versions); do
+            if gh release view "v$V" >/dev/null 2>&1; then
+              node tools/release_notes.mjs "$V" > notes.md
+              gh release edit "v$V" --notes-file notes.md && echo "v$V updated"
+            fi
+          done
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
