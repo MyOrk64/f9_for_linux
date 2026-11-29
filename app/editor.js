@@ -47,6 +47,7 @@ export class BlockEditor {
     this.pageName = null;
     this.controls = new Map(); // param -> {el, def, ctl}
     this.dragging = null;
+    this.manualValueText = new Map(); // valores escritos à mão: {text, norm} (a FM9 devolve-os arredondados)
     this.condTexts = new Map(); // param -> texto atual (para condições)
   }
 
@@ -114,6 +115,7 @@ export class BlockEditor {
     const dev = this.getDevice();
     this.block = blockId;
     this.controls.clear();
+    this.manualValueText.clear();
     this.condTexts.clear();
     this.root.classList.remove('hidden');
     const info = blockInfo(blockId);
@@ -579,6 +581,7 @@ export class BlockEditor {
       r.onpointerdown = () => (this.dragging = ctl.param);
       r.onpointerup = r.onblur = () => (this.dragging = null);
       r.oninput = () => {
+        this.manualValueText.delete(ctl.param);
         this.getDevice().setParamNorm(this.block, ctl.param, Number(r.value) / 1000);
         if (this.bgraph && this.graphParams?.has(ctl.param)) this.bgraph.draw();
         if (this.peq) {
@@ -589,11 +592,119 @@ export class BlockEditor {
           this.peq.draw();
         }
       };
+      // clicar no valor permite escrevê-lo (contribuição de MyOrk64)
+      const value = el.querySelector('.ctl-text');
+      value.title = tr('Click to edit');
+      value.style.cursor = 'text';
+      value.onclick = (e) => {
+        e.stopPropagation();
+        this.editControlValue(ctl.param, def, value, r);
+      };
       r.ondblclick = () => this.getDevice().getParam(this.block, ctl.param);
     }
     const md = el.querySelector('.mod-dot');
     if (md) md.onclick = (e) => { e.stopPropagation(); this.onModifier?.(this.block, ctl.param, ctl.label); };
     return el;
+  }
+
+  // ------------------------------------------------------------------ escrever o valor à mão
+  editControlValue(param, def, text, range) {
+    if (text.querySelector('.ctl-value-edit')) return;
+    const oldText = text.textContent;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.className = 'ctl-value-edit';
+    input.value = oldText;
+    input.style.width = '100%';
+    text.replaceChildren(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      let real = NaN;
+      let match = null;
+      if (save) {
+        match = /^\s*(?:Q\s*)?([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?)\s*(kHz|Hz|dB|%|ms|s|deg|°)?\s*$/i.exec(input.value);
+        if (match) {
+          const number = Number(match[1].replace(',', '.'));
+          const suffix = (match[2] || '').toLowerCase();
+          const factor = Number(def.scale) || 1;
+          const displayFactor = suffix === 'khz' ? 1000
+            : suffix === 's' && Number(def.unit) === 4 ? 1000
+              : 1;
+          // Scale maps the displayed unit to the stored real value.
+          real = number * displayFactor / factor;
+          if (!Number.isFinite(real)) real = NaN;
+        }
+      }
+      text.textContent = oldText;
+      if (!save) return;
+      if (!Number.isFinite(real)) {
+        const color = text.style.color;
+        text.style.color = '#e5484d';
+        setTimeout(() => { text.style.color = color; }, 350);
+        return;
+      }
+      const min = Number(def.min);
+      const max = Number(def.max);
+      real = Math.max(min, Math.min(max, real));
+      // Keep parameter precision: the slider is only a coarse visual indicator.
+      const norm = this.normOf(param, real);
+      const sliderValue = String(Math.round(norm * 1000));
+      range.value = sliderValue;
+
+      // Match the normal label's precision and unit, but show the exact entered
+      // value (formatted only, never quantized to the slider step).
+      const oldUnit = (oldText.match(/(kHz|Hz|dB|%|ms|s|deg|°)\s*$/i) || [])[1] || '';
+      const numericDisplay = oldText.match(/[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)/);
+      let decimals;
+      if (numericDisplay && /[.,]/.test(numericDisplay[0])) {
+        decimals = numericDisplay[0].split(/[.,]/)[1].length;
+      } else {
+        // If the label is not yet populated, use the precision implied by step.
+        const step = Math.abs(Number(def.step));
+        decimals = 0;
+        if (step > 0 && Number.isFinite(step)) {
+          for (let places = 0; places <= 10; places++) {
+            if (Math.abs(step - Number(step.toFixed(places))) <= 1e-9 * Math.max(1, step)) {
+              decimals = places;
+              break;
+            }
+          }
+        }
+      }
+      const prefix = /^\s*Q\s*/i.test(oldText) ? 'Q ' : '';
+      const factor = Number(def.scale) || 1;
+      const oldDisplayFactor = oldUnit.toLowerCase() === 'khz' ? 1000
+        : oldUnit.toLowerCase() === 's' && Number(def.unit) === 4 ? 1000
+          : 1;
+      const displayValue = real * factor / oldDisplayFactor;
+      const signPrefix = displayValue > 0 && numericDisplay?.[0].startsWith('+') ? '+' : '';
+      const displayText = `${prefix}${signPrefix}${displayValue.toFixed(decimals)}${oldUnit ? ` ${oldUnit}` : ''}`;
+      this.manualValueText.set(param, { text: displayText, norm });
+      text.textContent = displayText;
+
+      // Send the exact normalized float once through the established device path.
+      this.getDevice().setParamNorm(this.block, param, norm);
+      if (this.peq) {
+        this.peqLocal = this.peqLocal || new Map();
+        this.peqLocal.set(param, real);
+        const i = this.peqBands.findIndex((b) => Object.values(b).includes(param));
+        if (i >= 0) this.peq.active = i;
+        this.peq.draw();
+      }
+      if (this.bgraph && this.graphParams?.has(param)) this.bgraph.draw();
+    };
+    input.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    };
+    input.onblur = () => finish(true);
+    input.onclick = (e) => e.stopPropagation();
   }
 
   // acende as luzes dos parâmetros que já têm modifier (pergunta à FM9 um a um)
@@ -678,7 +789,10 @@ export class BlockEditor {
       return;
     }
     const txt = el.querySelector('.ctl-text');
-    if (txt) txt.textContent = this.peqText(param) || st?.text || (st ? '' : '…');
+    // o valor escrito à mão fica visível enquanto a FM9 não mudar o parâmetro (cena, preset, pedal…)
+    const manual = this.manualValueText.get(param);
+    if (manual && !(st && Math.abs(st.value - manual.norm) < 2e-3)) this.manualValueText.delete(param);
+    if (txt && !txt.querySelector('.ctl-value-edit')) txt.textContent = this.manualValueText.get(param)?.text || this.peqText(param) || st?.text || (st ? '' : '…');
     if (!st || st.value === undefined) return;
     const sel = el.querySelector('select');
     if (sel) {
