@@ -79,7 +79,7 @@ export class IrPicker {
       return;
     }
     if (this.ctx.bank !== this.bank) dev.setParamRaw(block, bankParam, this.bank);
-    // User: o valor é o número do slot (captura: U1.0154 -> 154). Factory/Legacy: começa em 0.
+    // o valor começa em 0 em todos os bancos (o #1 é o valor 0)
     const raw = irRaw(this.bank, n);
     setTimeout(() => dev.setParamRaw(block, numParam, raw), this.ctx.bank !== this.bank ? 80 : 0);
     this.ctx.bank = this.bank;
@@ -104,12 +104,13 @@ export class IrPicker {
   }
 }
 
-// número mostrado (1, 2, 3…) <-> valor do parâmetro no aparelho
+// número mostrado (1, 2, 3…) <-> valor do parâmetro no aparelho: em todos os bancos o #1 é o valor 0
+// (no banco User o valor é o slot − 1, como o id da IR 2048 + n − 1; issue #3)
 export function irRaw(bank, n) {
-  return BANKS.find((x) => x.idx === bank)?.user ? n : n - 1;
+  return n - 1;
 }
 export function irNumber(bank, raw) {
-  return BANKS.find((x) => x.idx === bank)?.user ? raw : raw + 1;
+  return raw + 1;
 }
 
 export function cabListName(params, bank, n, userCabs) {

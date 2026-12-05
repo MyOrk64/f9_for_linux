@@ -10,7 +10,7 @@ Interface em English, Português, Español e Français (⚙ Definições → Idi
 
 [Read in English](README.md)
 
-## O que faz (versão 0.17.1)
+## O que faz (versão 0.17.2)
 
 O que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md).
 

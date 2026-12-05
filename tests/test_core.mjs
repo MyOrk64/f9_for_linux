@@ -7,6 +7,7 @@ import { createFakeMIDIAccess } from '../app/simulator.js';
 import { GLOBAL_PARAMS, splitPresetDumps, frameOk } from '../app/protocol.js';
 import { parseXml, extractExe } from '../app/defsbuilder.js';
 import { lzmaDecodeRaw } from '../app/lzma.js';
+import { irRaw, irNumber } from '../app/irpicker.js';
 import { compCurve, gateCurve, dynamicsTrace, kneeWidth, lfoValue, lfoTrace, adsrTrace, echoTaps, decayDbAt, filterDb, filterKind, graphKind } from '../app/blockgraphs.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -490,6 +491,14 @@ await test('gráficos dos blocos (curvas)', () => {
   assert.equal(graphKind('CHORUS', 'Basic', has), 'lfo');
   assert.equal(graphKind('REVERB', 'Basic', has), 'decay');
   assert.equal(graphKind('AMP', 'Basic', has), null);
+});
+
+await test('números das IRs: #1 é o valor 0 em todos os bancos (issue #3)', () => {
+  for (const bank of [0, 1, 2, 3]) {
+    assert.equal(irRaw(bank, 1), 0);
+    assert.equal(irNumber(bank, 3), 4); // a FM9 mostra User 4 para o valor 3
+    assert.equal(irNumber(bank, irRaw(bank, 195)), 195);
+  }
 });
 
 console.log(`\n${passed} testes passaram`);

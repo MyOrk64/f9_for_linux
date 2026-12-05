@@ -104,8 +104,7 @@ A conversão `.wav` → `.syx` fica no Cab-Lab: os dados da IR vêm num formato 
 
 Parâmetros do Cab (bloco 62): 0/1 = Bank da IR 1/2 (`FACTORY 1, FACTORY 2, USER, LEGACY, SCRATCHPAD`), 4/5 = número da IR 1/2 (0–1023), ambos com `0x09` (valor bruto). Bank primeiro, depois o número.
 
-- **User**: valor = número do slot (captura: U1.0154 → 154; o slot está no id 2048 + 153).
-- **Factory 1/2 e Legacy**: valor = posição na lista a começar em 0 (o "#1" é o valor 0). Confirmado pelo utilizador: com valor = número, a FM9 escolhia a IR seguinte.
+- **Todos os bancos (Factory 1/2, User, Legacy)**: valor = posição na lista a começar em 0 (o "#1" é o valor 0). No User, o slot n é o valor n − 1, tal como o id 2048 + n − 1. Confirmado por utilizadores: com valor = número, a FM9 escolhia a IR seguinte (Factory) e a app mostrava o User Cab anterior ao da FM9 (issue #3). A leitura antiga da captura (U1.0154 → 154) estava errada.
 - Nomes: listas 65520 (Factory 1), 65521 (Factory 2), 65522 (Legacy) e 65523 (User, no momento em que o FM9-Edit criou a cache) nas definições do bloco Cab.
 
 ## Falta descobrir

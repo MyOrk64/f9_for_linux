@@ -2,6 +2,11 @@
 
 Each `## X.Y.Z` section becomes the description of the GitHub release vX.Y.Z (the release workflow copies it).
 
+## 0.17.2
+
+- **Fix: User cab numbers were one lower than on the FM9** (#3). The Cab block showed User 3 when the FM9 and FM9-Edit showed User 4 (with the name of the wrong slot), and picking a User cab selected a neighbouring slot. User cabs now count from the same base as Factory and Legacy, so the number, the name and the slot picked match the FM9. Thanks to @MyOrk64 for the report.
+- **MIDI monitor**: Copy button to copy the log to the clipboard. Thanks to @MyOrk64 (PR #2).
+
 ## 0.17.1
 
 - **Type parameter values directly**: click the value next to a slider and type it. Enter (or leaving the field) applies it, Esc cancels. A decimal comma is accepted, values are kept within min/max, and the exact value is sent to the FM9. Invalid input flashes red and changes nothing. Thanks to @MyOrk64 (PR #1).

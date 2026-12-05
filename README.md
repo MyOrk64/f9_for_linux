@@ -10,7 +10,7 @@ Interface in English, Português, Español and Français (⚙ Settings → Langu
 
 [Leia em português](README.pt.md)
 
-## What it does (version 0.17.1)
+## What it does (version 0.17.2)
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
