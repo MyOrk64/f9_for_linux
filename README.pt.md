@@ -10,7 +10,7 @@ Interface em English, Português, Español e Français (⚙ Definições → Idi
 
 [Read in English](README.md)
 
-## O que faz (versão 0.17.2)
+## O que faz (versão 0.17.3)
 
 O que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md).
 
@@ -25,7 +25,7 @@ O que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md).
 - **Setup** (definições globais: Config, Audio/I/O, níveis de entrada, EQs de saída, MIDI/Remote) e **Controllers** (LFOs, ADSR, sequenciador, envelope, scene controllers).
 - **Backup**: guarda o preset atual, um intervalo de presets ou todos, e as definições do sistema (globais + foot controller) em ficheiros `.syx`.
 - **IRs**: importa ficheiros `.syx` de User Cab diretamente para a pedaleira (um ou vários, para slots vazios).
-- **Tempo**, **afinador**, **looper** e um **monitor MIDI**.
+- **Tempo**, **afinador**, **looper** e um **monitor MIDI** (copiar o registo, ou descodificar as mensagens de parâmetros em bloco · parâmetro = valor).
 - **Modo demo** com uma FM9 simulada, para experimentar sem a pedaleira.
 
 ### Parâmetros dos blocos, sem Wine

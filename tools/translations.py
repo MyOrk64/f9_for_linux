@@ -266,6 +266,7 @@ T = {
 "Tuner": ("Afinador", "Afinador", "Accordeur"),
 "MIDI monitor": ("Monitor MIDI", "Monitor MIDI", "Moniteur MIDI"),
 "show automatic requests": ("mostrar pedidos automáticos", "mostrar peticiones automáticas", "afficher les requêtes automatiques"),
+"decode parameters": ("descodificar parâmetros", "decodificar parámetros", "décoder les paramètres"),
 "Clear": ("Limpar", "Borrar", "Effacer"),
 "Save…": ("Guardar…", "Guardar…", "Enregistrer…"),
 "Add a block": ("Pôr um bloco", "Añadir un bloque", "Ajouter un bloc"),

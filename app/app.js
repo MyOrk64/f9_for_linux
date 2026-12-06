@@ -1,6 +1,6 @@
 import { FM9Device } from './device.js';
 import { createFakeMIDIAccess } from './simulator.js';
-import { BlockEditor, FAMILY  } from './editor.js';
+import { BlockEditor, familyKey } from './editor.js';
 import { GridView } from './grid.js';
 import { IrImporter } from './ir.js';
 import { IrPicker } from './irpicker.js';
@@ -8,10 +8,9 @@ import { t, applyStatic, LANGS, getLang, setLang } from './i18n.js';
 import { DefsSetup } from './defsetup.js';
 import { ModifierDialog } from './modeditor.js';
 import { BackupDialog } from './backup.js';
-import { describeSysex, describeEdit } from './sysexdecode.js';
-
+import { describeEdit } from './sysexdecode.js';
 import {
-  blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN,parseSysex,
+  blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN, parseSysex,
 } from './protocol.js';
 
 const $ = (id) => document.getElementById(id);
@@ -342,7 +341,7 @@ function flashBeat() {
 const NOISY = new Set([FN.PRESET_INFO, FN.SCENE, FN.TAP, FN.TUNER]);
 function addLog({ dir, bytes, parsed } = {}) {
   if (logPaused || !bytes) return;
-  // fehlendes parsed selbst nachholen, damit auch solche Zeilen übersetzt werden
+  // mensagens enviadas não vêm descodificadas: descodifica aqui, para o monitor as poder descrever
   if (!parsed) { try { parsed = parseSysex(bytes); } catch { parsed = null; } }
   const fn = bytes[0] === 0xf0 ? bytes[5] : null;
   const noisy = fn !== null && NOISY.has(fn) && (dir === 'in' || bytes[6] === 0x7f || fn === FN.TAP);
@@ -350,7 +349,7 @@ function addLog({ dir, bytes, parsed } = {}) {
   let decoded = null;
   try {
     if ($('logDecode')?.checked && parsed?.type === 'edit') {
-      decoded = describeEdit(parsed, dir, { defs: editor.defs, family: FAMILY, blockInfo });
+      decoded = describeEdit(parsed, dir, { defs: editor.defs, familyKey, blockInfo });
     }
   } catch (err) {
     console.warn('describeEdit failed', err);
@@ -475,7 +474,6 @@ function bind() {
     queueLog();
   };
   $('logPolls').onchange = queueLog;
-  //  $('logDecode').onchange = () => { logLines.length = 0; queueLog(); };
   $('logDecode').onchange = queueLog;
   $('btnLogPause').onclick = () => {
     logPaused = !logPaused;

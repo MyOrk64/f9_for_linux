@@ -8,6 +8,8 @@ import { GLOBAL_PARAMS, splitPresetDumps, frameOk, dumpCmd } from '../app/protoc
 import { parseXml, extractExe } from '../app/defsbuilder.js';
 import { lzmaDecodeRaw } from '../app/lzma.js';
 import { irRaw, irNumber } from '../app/irpicker.js';
+import { describeEdit } from '../app/sysexdecode.js';
+import { familyKey } from '../app/editor.js';
 import { compCurve, gateCurve, dynamicsTrace, kneeWidth, lfoValue, lfoTrace, adsrTrace, echoTaps, decayDbAt, filterDb, filterKind, graphKind } from '../app/blockgraphs.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -510,6 +512,17 @@ await test('números das IRs: #1 é o valor 0 em todos os bancos (issue #3)', ()
     assert.equal(irNumber(bank, 3), 4); // a FM9 mostra User 4 para o valor 3
     assert.equal(irNumber(bank, irRaw(bank, 195)), 195);
   }
+});
+
+await test('monitor MIDI: descrever parâmetros (PR #5)', () => {
+  const defs = { families: { COMP: { params: { 0: { kind: 0x30, min: -60, max: 20, scale: 1, step: 0.1, values: [] }, 9: { kind: 0x10, min: 0, max: 1, values: ['OFF', 'ON'] } },
+    variants: [{ pages: [{ name: 'Basic', controls: [{ label: 'Threshold', param: 0 }, { label: 'Auto', param: 9 }] }] }] } } };
+  const ctx = { defs, familyKey, blockInfo };
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 0, value: 0.5 }, 'out', ctx), '-> Compressor 1 · Threshold = -20.0');
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 9, value: 1 }, 'in', ctx), '<- Compressor 1 · Auto = ON');
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 0, text: '-12.0 dB' }, 'in', ctx), '<- Compressor 1 · Threshold = -12.0 dB');
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 77, value: 0 }, 'in', ctx), null);
+  assert.equal(describeEdit({ type: 'tempo' }, 'in', ctx), null);
 });
 
 console.log(`\n${passed} testes passaram`);
