@@ -1,6 +1,6 @@
 import { FM9Device } from './device.js';
 import { createFakeMIDIAccess } from './simulator.js';
-import { BlockEditor } from './editor.js';
+import { BlockEditor, FAMILY  } from './editor.js';
 import { GridView } from './grid.js';
 import { IrImporter } from './ir.js';
 import { IrPicker } from './irpicker.js';
@@ -8,8 +8,10 @@ import { t, applyStatic, LANGS, getLang, setLang } from './i18n.js';
 import { DefsSetup } from './defsetup.js';
 import { ModifierDialog } from './modeditor.js';
 import { BackupDialog } from './backup.js';
+import { describeSysex, describeEdit } from './sysexdecode.js';
+
 import {
-  blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN,
+  blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN,parseSysex,
 } from './protocol.js';
 
 const $ = (id) => document.getElementById(id);
@@ -338,12 +340,24 @@ function flashBeat() {
 
 // ------------------------------------------------------------------ monitor MIDI
 const NOISY = new Set([FN.PRESET_INFO, FN.SCENE, FN.TAP, FN.TUNER]);
-function addLog({ dir, bytes, parsed }) {
-  if (logPaused) return;
+function addLog({ dir, bytes, parsed } = {}) {
+  if (logPaused || !bytes) return;
+  // fehlendes parsed selbst nachholen, damit auch solche Zeilen übersetzt werden
+  if (!parsed) { try { parsed = parseSysex(bytes); } catch { parsed = null; } }
   const fn = bytes[0] === 0xf0 ? bytes[5] : null;
   const noisy = fn !== null && NOISY.has(fn) && (dir === 'in' || bytes[6] === 0x7f || fn === FN.TAP);
   const time = new Date().toISOString().slice(11, 23);
-  const desc = parsed ? ` ${parsed.type}${parsed.checksumOk === false ? ' [BAD CHECKSUM]' : ''}` : '';
+  let decoded = null;
+  try {
+    if ($('logDecode')?.checked && parsed?.type === 'edit') {
+      decoded = describeEdit(parsed, dir, { defs: editor.defs, family: FAMILY, blockInfo });
+    }
+  } catch (err) {
+    console.warn('describeEdit failed', err);
+  }
+  const desc = decoded
+    ? ` ${decoded}`
+    : (parsed ? ` ${parsed.type}${parsed.checksumOk === false ? ' [BAD CHECKSUM]' : ''}` : '');
   logLines.push({ dir, noisy, text: `${time} ${dir === 'in' ? '<-' : '->'} ${hex(bytes)}${desc}` });
   if (logLines.length > 3000) logLines.splice(0, logLines.length - 3000);
   if (!$('logPanel').classList.contains('hidden')) queueLog();
@@ -461,6 +475,8 @@ function bind() {
     queueLog();
   };
   $('logPolls').onchange = queueLog;
+  //  $('logDecode').onchange = () => { logLines.length = 0; queueLog(); };
+  $('logDecode').onchange = queueLog;
   $('btnLogPause').onclick = () => {
     logPaused = !logPaused;
     $('btnLogPause').textContent = logPaused ? t('Resume') : t('Pause');

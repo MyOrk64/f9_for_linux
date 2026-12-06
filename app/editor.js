@@ -8,7 +8,7 @@ import { BlockGraph, graphKind, LIVE, ADSR_MARK } from './blockgraphs.js';
 import { cabListName, irNumber } from './irpicker.js';
 
 // categoria do bloco (protocol.js) -> prefixo usado no FM9-Edit
-const FAMILY = {
+export const FAMILY = {
   amp: 'DISTORT', drive: 'FUZZ', cab: 'CABINET', comp: 'COMP', geq: 'GEQ', peq: 'PEQ', reverb: 'REVERB',
   delay: 'DELAY', multitap: 'MULTITAP', chorus: 'CHORUS', flanger: 'FLANGER', rotary: 'ROTARY', phaser: 'PHASER',
   wah: 'WAH', formant: 'FORMANT', volume: 'VOLUME', tremolo: 'TREMOLO', pitch: 'PITCH', filter: 'FILTER',
@@ -804,7 +804,61 @@ export class BlockEditor {
     const r = el.querySelector('input[type=range]');
     if (r && this.dragging !== param) r.value = String(Math.round(st.value * 1000));
   }
+/**
+  // Übersetzt eine geparste Edit-Nachricht (beide Richtungen) in lesbaren Text.
+  // Gibt bei jedem Problem null zurück, wirft nie.
+  describeEdit(msg, dir) {
+    try {
+      if (!this.defs || msg?.type !== 'edit') return null;
+      if (!Number.isFinite(msg.block) || !Number.isFinite(msg.param)) return null;
+      const info = blockInfo(msg.block);
+      if (!info) return null;
+      const keys = Object.keys(this.defs.families || {});
+      const famKey = [FAMILY[info.category], info.key, String(info.category || '').toUpperCase()]
+        .find((k) => k && keys.includes(k));
+      const fam = famKey && this.defs.families[famKey];
+      const def = fam?.params?.[msg.param];
+      if (!def) return null; // unbekannt: normale Zeile zeigen
+      const arrow = dir === 'out' ? '->' : '<-';
 
+      let label = null;
+      for (const v of fam.variants || []) {
+        for (const pg of v.pages || []) {
+          const c = (pg.controls || []).find((x) => x.param === msg.param);
+          if (c) { label = c.label; break; }
+        }
+        if (label) break;
+      }
+      label = label || `Param ${msg.param}`;
+
+      let shown;
+      if (msg.text) {
+        shown = msg.text;
+      } else if (Number.isFinite(msg.value)) {
+        if (def.values && def.values.length) {
+          const idx = Math.round(msg.value * (def.values.length - 1));
+          shown = def.values[idx] ?? String(idx);
+        } else {
+          const real = (def.kind & 0xf0) === 0x40
+            ? def.min * (def.max / def.min) ** msg.value
+            : def.min + msg.value * (def.max - def.min);
+          const factor = Number(def.scale) || 1;
+          const step = Math.abs(Number(def.step)) || 0;
+          let dec = 0;
+          for (let p = 0; p <= 6 && step; p++) {
+            if (Math.abs(step - Number(step.toFixed(p))) <= 1e-9 * Math.max(1, step)) { dec = p; break; }
+          }
+          shown = (real * factor).toFixed(dec);
+        }
+      } else {
+        return null;
+      }
+      return `${arrow} ${info.name || 'Block ' + msg.block} · ${label} = ${shown}`;
+    } catch {
+      return null;
+    }
+  }
+  **/
   // chamado pela app quando chega um valor da pedaleira
   onParam({ block, param }) {
     if (block !== this.block) return;
