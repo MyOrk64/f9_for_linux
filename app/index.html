@@ -23,6 +23,7 @@
       <button id="btnControllers" class="btn ghost" data-i18n="Controllers" data-i18n-title="LFOs, ADSR, sequencer, envelope, scene controllers">Controllers</button>
       <button id="btnSetup" class="btn ghost" data-i18n="Setup" data-i18n-title="Global settings, I/O, output EQ, MIDI">Setup</button>
       <button id="btnIR" class="btn ghost" data-i18n-title="Import IRs (User Cabs)">IRs</button>
+      <button id="btnConvert" class="btn ghost" aria-haspopup="dialog" aria-controls="exportDialog">Convert</button>
       <button id="btnBackup" class="btn ghost" data-i18n="Backup" data-i18n-title="Save presets and system settings to .syx files">Backup</button>
       <button id="btnLog" class="btn ghost">MIDI</button>
       <button id="btnSettings" class="btn ghost" data-i18n-title="Settings">⚙</button>
@@ -125,7 +126,7 @@
     <div class="log-head">
       <strong data-i18n="MIDI monitor">MIDI monitor</strong>
       <label><input id="logPolls" type="checkbox"> <span data-i18n="show automatic requests"></span></label>
-      <label><input id="logDecode" type="checkbox"> <span data-i18n="decode parameters"</span></label>
+      <label><input id="logDecode" type="checkbox"> <span data-i18n="decode parameters"></span></label>
       <span class="spacer"></span>
       <button id="btnLogPause" class="btn small" data-i18n="Pause"></button>
       <button id="btnLogClear" class="btn small" data-i18n="Clear"></button>
@@ -214,6 +215,20 @@
       <canvas class="mod-graph" data-graph></canvas>
       <div class="mod-body editor" data-body></div>
       <div class="dialog-actions"><button class="btn primary" data-i18n="Close"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="exportDialog" class="ir-dialog export-dialog" aria-labelledby="exportTitle">
+    <form method="dialog">
+      <h2 id="exportTitle">Export preset</h2>
+      <p class="dim">Choose a file format for the current preset snapshot.</p>
+      <div class="dialog-actions export-formats">
+        <button type="button" class="btn" data-export-format="json">JSON</button>
+        <button type="button" class="btn" data-export-format="xml">XML</button>
+        <button type="button" class="btn" data-export-format="yaml">YAML</button>
+        <button type="button" class="btn" data-export-format="markdown">Markdown</button>
+        <button type="button" class="btn" id="btnExportCancel">Cancel</button>
+      </div>
     </form>
   </dialog>
 

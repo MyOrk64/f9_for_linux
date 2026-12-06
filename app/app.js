@@ -1,6 +1,6 @@
 import { FM9Device } from './device.js';
 import { createFakeMIDIAccess } from './simulator.js';
-import { BlockEditor, FAMILY  } from './editor.js';
+import { BlockEditor, familyKey } from './editor.js';
 import { GridView } from './grid.js';
 import { IrImporter } from './ir.js';
 import { IrPicker } from './irpicker.js';
@@ -9,6 +9,7 @@ import { DefsSetup } from './defsetup.js';
 import { ModifierDialog } from './modeditor.js';
 import { BackupDialog } from './backup.js';
 import { describeSysex, describeEdit } from './sysexdecode.js';
+import { downloadJSON, downloadXML, downloadYaml, downloadMarkdown } from './statefile.js';
 
 import {
   blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN,parseSysex,
@@ -342,7 +343,7 @@ function flashBeat() {
 const NOISY = new Set([FN.PRESET_INFO, FN.SCENE, FN.TAP, FN.TUNER]);
 function addLog({ dir, bytes, parsed } = {}) {
   if (logPaused || !bytes) return;
-  // fehlendes parsed selbst nachholen, damit auch solche Zeilen übersetzt werden
+  // mensagens enviadas não vêm descodificadas: descodifica aqui, para o monitor as poder descrever
   if (!parsed) { try { parsed = parseSysex(bytes); } catch { parsed = null; } }
   const fn = bytes[0] === 0xf0 ? bytes[5] : null;
   const noisy = fn !== null && NOISY.has(fn) && (dir === 'in' || bytes[6] === 0x7f || fn === FN.TAP);
@@ -350,7 +351,7 @@ function addLog({ dir, bytes, parsed } = {}) {
   let decoded = null;
   try {
     if ($('logDecode')?.checked && parsed?.type === 'edit') {
-      decoded = describeEdit(parsed, dir, { defs: editor.defs, family: FAMILY, blockInfo });
+      decoded = describeEdit(parsed, dir, { defs: editor.defs, familyKey, blockInfo });
     }
   } catch (err) {
     console.warn('describeEdit failed', err);
@@ -379,6 +380,60 @@ function queueLog() {
       .join('\n');
     if (atBottom) body.scrollTop = body.scrollHeight;
   }, 150);
+}
+
+
+function collectPresetState() {
+  const preset = { ...device.state.preset };
+  const blocks = {};
+  const unitNames = { 0: '', 1: 'dB', 2: 'Hz', 3: 'BPM', 4: 'ms', 5: '%', 6: '°', 7: 'st', 8: 'µs', 10: '°' };
+  for (const block of device.state.blocks || []) {
+    const info = blockInfo(block.id);
+    let familyKey = info.category === 'modifier' ? 'MODIFIER'
+      : info.key === 'GLOBAL' ? 'GLOBAL'
+        : info.key === 'CONTROL' ? 'CONTROLLERS'
+          : info.category === 'io' ? (info.key.startsWith('OUTPUT') ? 'OUTPUT' : 'INPUT')
+            : ({ amp: 'DISTORT', drive: 'FUZZ', cab: 'CABINET', comp: 'COMP', geq: 'GEQ', peq: 'PEQ', reverb: 'REVERB', delay: 'DELAY', multitap: 'MULTITAP', chorus: 'CHORUS', flanger: 'FLANGER', rotary: 'ROTARY', phaser: 'PHASER', wah: 'WAH', formant: 'FORMANT', volume: 'VOLUME', tremolo: 'TREMOLO', pitch: 'PITCH', filter: 'FILTER', enhancer: 'ENHANCER', mixer: 'MIXER', synth: 'SYNTH', vocoder: 'VOCODER', megatap: 'MEGATAP', crossover: 'CROSSOVER', gate: 'GATE', ringmod: 'RINGMOD', multicomp: 'MULTICOMP', tentap: 'TENTAP', resonator: 'RESONATOR', plex: 'PLEX', fbreturn: 'FDBKRET', multiplexer: 'MULTIPLEXER', irplayer: 'IRPLAYER', looper: 'LOOPER' })[info.category];
+    const fam = familyKey && editor.defs?.families?.[familyKey];
+    if (!fam?.params) continue;
+    const params = {};
+    for (const [paramId, def] of Object.entries(fam.params)) {
+      const st = device.paramState(block.id, Number(paramId));
+      if (!st || st.value === undefined || !Number.isFinite(Number(st.value))) continue;
+      let value;
+      if (def.values?.length) {
+        const idx = Math.round(st.value * (def.values.length - 1));
+        value = def.values[idx] ?? String(idx);
+      } else {
+        const real = (def.kind & 0xf0) === 0x40
+          ? def.min * (def.max / def.min) ** st.value
+          : def.min + st.value * (def.max - def.min);
+        value = real * (Number(def.scale) || 1);
+      }
+      let name = `Param ${paramId}`;
+      outer: for (const variant of fam.variants || []) for (const page of variant.pages || []) {
+        const ctl = (page.controls || []).find((c) => c.param === Number(paramId));
+        if (ctl) { name = ctl.label; break outer; }
+      }
+      params[paramId] = { name, unit: unitNames[def.unit] ?? '', value };
+    }
+    // The export format represents channels as nodes below each block.
+    const activeChannel = typeof block.channel === 'string' && /^[A-D]$/.test(block.channel)
+      ? block.channel : String.fromCharCode(65 + Number(block.channel ?? 0));
+    if (Object.keys(params).length) blocks[block.id] = { name: info.name || String(block.id), channels: { [activeChannel]: { params } } };
+  }
+  const scene = Number(device.state.scene ?? 0) + 1;
+  return { preset, scenes: { [scene]: { name: device.state.sceneNames?.[scene - 1] || `Scene ${scene}`, blocks } } };
+}
+
+function downloadPreset(format, state) {
+  switch (format) {
+    case 'json': return downloadJSON(state);
+    case 'xml': return downloadXML(state);
+    case 'yaml': return downloadYaml(state);
+    case 'markdown': return downloadMarkdown(state, editor.defs);
+    default: return;
+  }
 }
 
 function saveLog() {
@@ -459,7 +514,35 @@ function bind() {
 
   $('btnIR').onclick = () => irImporter.open();
   const backup = new BackupDialog($('backupDialog'), () => device);
+
   $('btnBackup').onclick = () => backup.open();
+  
+    $('btnConvert').onclick = () => {
+    if (!device?.state.preset || device.state.preset.number === null) return;
+    const state = collectPresetState();
+    const filename = `fm9-preset-${state.preset.number}.json`;
+    downloadFile(exportJSON(state), filename, 'application/json;charset=utf-8');
+  };
+
+  const exportDialog = $('exportDialog');
+  let exportSnapshot = null;
+  $('btnConvert').onclick = () => {
+    if (!device?.state.preset || device.state.preset.number === null) return;
+    exportSnapshot = collectPresetState();
+    exportDialog.showModal();
+  };
+  document.querySelectorAll('[data-export-format]').forEach((button) => {
+    button.onclick = () => {
+      if (!exportSnapshot) {
+        exportDialog.close();
+        return;
+      }
+      downloadPreset(button.dataset.exportFormat, exportSnapshot);
+      exportDialog.close();
+    };
+  });
+  $('btnExportCancel').onclick = () => exportDialog.close();
+
   // Setup (bloco Global) e Controladores abrem no mesmo editor dos blocos
   const openSystem = (id) => {
     if (!device?.state.connected) return;
@@ -475,7 +558,6 @@ function bind() {
     queueLog();
   };
   $('logPolls').onchange = queueLog;
-  //  $('logDecode').onchange = () => { logLines.length = 0; queueLog(); };
   $('logDecode').onchange = queueLog;
   $('btnLogPause').onclick = () => {
     logPaused = !logPaused;
