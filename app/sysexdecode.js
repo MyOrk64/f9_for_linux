@@ -39,7 +39,7 @@ export function describeEdit(msg, dir, ctx = {}) {
     if (!def) return null; // unknown: show the normal line
 
     const label = findLabel(fam, msg.param) || (msg.param === fam.typeParam ? 'Type' : `Param ${msg.param}`);
-    let arrow = dir === 'out' ? '-->' : '--<';
+    let arrow = dir === 'out' ? '--' : '--';
         
     switch (msg.command) {
         case EDIT.GET:
