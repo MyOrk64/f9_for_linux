@@ -267,7 +267,8 @@ const DICT = {
   "Not read: {list}.": "Não lidos: {list}.",
   "Reading the system settings…": "A ler as definições do sistema…",
   "The FM9 did not send the system backup.": "A FM9 não enviou o backup do sistema.",
-  "Saved: {file}.": "Guardado: {file}."
+  "Saved: {file}.": "Guardado: {file}.",
+  "decode parameters": "decodificar parâmetros"
  },
  "es": {
   "This browser does not support Web MIDI. Open the app with Chromium (the installed launcher already does).": "Este navegador no admite Web MIDI. Abre la aplicación con Chromium (el lanzador instalado ya lo hace).",
@@ -522,7 +523,8 @@ const DICT = {
   "Not read: {list}.": "No leídos: {list}.",
   "Reading the system settings…": "Leyendo los ajustes del sistema…",
   "The FM9 did not send the system backup.": "La FM9 no envió la copia del sistema.",
-  "Saved: {file}.": "Guardado: {file}."
+  "Saved: {file}.": "Guardado: {file}.",
+  "decode parameters": "decodificar parámetros"
  },
  "fr": {
   "This browser does not support Web MIDI. Open the app with Chromium (the installed launcher already does).": "Ce navigateur ne prend pas en charge Web MIDI. Ouvrez l’application avec Chromium (le lanceur installé le fait déjà).",
@@ -777,7 +779,8 @@ const DICT = {
   "Not read: {list}.": "Non lus : {list}.",
   "Reading the system settings…": "Lecture des réglages système…",
   "The FM9 did not send the system backup.": "Le FM9 n’a pas envoyé la sauvegarde système.",
-  "Saved: {file}.": "Enregistré : {file}."
+  "Saved: {file}.": "Enregistré : {file}.",
+  "decode parameters": "décoder les paramètres"
  }
 };
 
