@@ -8,6 +8,8 @@ import { t, applyStatic, LANGS, getLang, setLang } from './i18n.js';
 import { DefsSetup } from './defsetup.js';
 import { ModifierDialog } from './modeditor.js';
 import { BackupDialog } from './backup.js';
+import { describeSysex } from './sysexdecode.js';
+
 import {
   blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN,
 } from './protocol.js';
@@ -343,11 +345,16 @@ function addLog({ dir, bytes, parsed }) {
   const fn = bytes[0] === 0xf0 ? bytes[5] : null;
   const noisy = fn !== null && NOISY.has(fn) && (dir === 'in' || bytes[6] === 0x7f || fn === FN.TAP);
   const time = new Date().toISOString().slice(11, 23);
-  const desc = parsed ? ` ${parsed.type}${parsed.checksumOk === false ? ' [BAD CHECKSUM]' : ''}` : '';
+  const parsedMsg = parsed;
+  const decoded = $('logDecode')?.checked && parsedMsg?.type === 'edit' ? editor.describeEdit(parsedMsg) : null;
+  const desc = decoded
+    ? `  ⟶ ${decoded}`
+    : (parsed ? ` ${parsed.type}${parsed.checksumOk === false ? ' [BAD CHECKSUM]' : ''}` : '');
   logLines.push({ dir, noisy, text: `${time} ${dir === 'in' ? '<-' : '->'} ${hex(bytes)}${desc}` });
   if (logLines.length > 3000) logLines.splice(0, logLines.length - 3000);
   if (!$('logPanel').classList.contains('hidden')) queueLog();
 }
+
 
 let logQueued = false;
 function queueLog() {
@@ -461,6 +468,8 @@ function bind() {
     queueLog();
   };
   $('logPolls').onchange = queueLog;
+  //  $('logDecode').onchange = () => { logLines.length = 0; queueLog(); };
+  $('logDecode').onchange = queueLog;
   $('btnLogPause').onclick = () => {
     logPaused = !logPaused;
     $('btnLogPause').textContent = logPaused ? t('Resume') : t('Pause');

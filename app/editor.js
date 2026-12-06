@@ -805,6 +805,52 @@ export class BlockEditor {
     if (r && this.dragging !== param) r.value = String(Math.round(st.value * 1000));
   }
 
+    // Übersetzt eine geparste Edit-Nachricht (protocol.js parseEdit) in Text:
+  // "Amp 1 · Gain = 5.20" mit Namen, Einheit und Faktor aus den importierten Definitionen.
+  describeEdit(msg) {
+    if (!this.defs || msg?.type !== 'edit') return null;
+    const info = blockInfo(msg.block);
+    const keys = Object.keys(this.defs.families);
+    const famKey = [FAMILY[info.category], info.key, String(info.category || '').toUpperCase()]
+      .find((k) => k && keys.includes(k));
+    const fam = famKey && this.defs.families[famKey];
+    const def = fam?.params?.[msg.param];
+    const blockName = info.name || `Block ${msg.block}`;
+    if (!def) return `${blockName} · Param ${msg.param} = ${msg.value.toFixed(4)}`;
+
+    // Bezeichnung aus den Seiten/Controls
+    let label = null;
+    for (const v of fam.variants || []) {
+      for (const pg of v.pages || []) {
+        const c = (pg.controls || []).find((x) => x.param === msg.param);
+        if (c) { label = c.label; break; }
+      }
+      if (label) break;
+    }
+    label = label || def.name || `Param ${msg.param}`;
+
+    // Wert: Liste, sonst linear/logarithmisch wie realValue()
+    let shown;
+    if (def.values && def.values.length) {
+      const idx = Math.round(msg.value * (def.values.length - 1));
+      shown = def.values[idx] ?? String(idx);
+    } else {
+      const real = (def.kind & 0xf0) === 0x40
+        ? def.min * (def.max / def.min) ** msg.value
+        : def.min + msg.value * (def.max - def.min);
+      const factor = Number(def.scale) || 1;
+      const step = Math.abs(Number(def.step)) || 0;
+      let dec = 0;
+      for (let p = 0; p <= 6 && step; p++) {
+        if (Math.abs(step - Number(step.toFixed(p))) <= 1e-9 * Math.max(1, step)) { dec = p; break; }
+      }
+      shown = (real * factor).toFixed(dec);
+    }
+    // Die FM9 schickt bei Antworten oft einen fertigen Text mit Einheit: der hat Vorrang
+    if (msg.text) shown = msg.text;
+    return `${blockName} · ${label} = ${shown}`;
+  }
+  
   // chamado pela app quando chega um valor da pedaleira
   onParam({ block, param }) {
     if (block !== this.block) return;
