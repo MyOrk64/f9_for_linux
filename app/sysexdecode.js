@@ -26,7 +26,7 @@ function findLabel(fam, param) {
 }
 
 export function describeEdit(msg, dir, ctx = {}) {
-  //try {
+  try {
     const { defs, familyKey, blockInfo } = ctx;
     if (!defs?.families || typeof blockInfo !== 'function' || typeof familyKey !== 'function') return null;
     if (msg?.type !== 'edit') return null;
@@ -39,19 +39,19 @@ export function describeEdit(msg, dir, ctx = {}) {
     if (!def) return null; // unknown: show the normal line
 
     const label = findLabel(fam, msg.param) || (msg.param === fam.typeParam ? 'Type' : `Param ${msg.param}`);
-    let arrow = dir === 'out' ? '--' : '--';
+    let arrow = dir === 'out' ? '-->' : '--<';
         
     switch (msg.command) {
         case EDIT.GET:
-             arrow = arrow + 'GETR '; break;
+             arrow = arrow + ' GETR '; break;
         case EDIT.SET_RAW:
-             arrow = arrow + 'SETR '; break;
+             arrow = arrow + ' SETR '; break;
         case EDIT.SET_NORM:
-            arrow = arrow + 'SETN '; break;
+            arrow = arrow + ' SETN '; break;
         case 57:
-            arrow = arrow + 'GETN '; break; //GET_NORM ?
+            arrow = arrow + ' GETN '; break; //GET_NORM ?
         default:
-            arrow = arrow + '___? ';break;
+            arrow = arrow + ' ___? ';break;
     };
 
     let shown;
@@ -72,9 +72,9 @@ export function describeEdit(msg, dir, ctx = {}) {
       return null;
     }
     return `${arrow} ${info.name || 'Block ' + msg.block} · ${label} = ${shown}`;
-//  } catch {
-//    return null;
-//  }
+  } catch {
+    return null;
+  }
 }
 
 
