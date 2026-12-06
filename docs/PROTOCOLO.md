@@ -136,3 +136,9 @@ Função 0x01, comandos:
 
 - `0x19 (bloco, parâmetro)` devolve um valor normalizado 0..1 de um parâmetro de monitorização. O FM9-Edit pergunta-o continuamente enquanto a página está aberta. Usados pela app: compressor 25 (redução de ganho, −40..0 dB), gate 13 (−60..0 dB), multibanda 28/29/30 (−30..0 dB), posição da ADSR 1/2 nos Controllers 123/125 (0..1 ao longo do tempo), posição da fonte de um modifier 18.
 - `0x23 (bloco, graphIndex)` devolve a curva já calculada pela FM9 (até 128 float32, 7 bits). Os índices vêm do atributo `graphIndex` dos controlos `graph*` no `__block_layout.xml`. Ainda não é usado: os eixos de cada gráfico não são conhecidos, por isso a app calcula as curvas ela própria.
+
+## Backups (issue #4)
+
+- Preset guardado: `F0 00 01 74 12 03 [nº alto] [nº baixo] 00 cs F7`. O byte 0 no fim faz parte do pedido; sem ele a FM9 não envia o backup e a ligação MIDI pode ficar bloqueada. Resposta: `0x77` + N×`0x78` (3082 B) + `0x79`.
+- Sistema: `F0 00 01 74 12 43 cs F7` (sem dados). Resposta: `0x51` + N×`0x52` (3082 B), com ou sem o rodapé `0x53` consoante a captura; a app aceita os dois casos (fim por silêncio de 1,5 s).
+- Durante um backup a app não envia mais nada à FM9, e só pede o seguinte depois de ela se calar.

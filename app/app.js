@@ -12,7 +12,7 @@ import { describeSysex, describeEdit } from './sysexdecode.js';
 import { downloadJSON, downloadXML, downloadYaml, downloadMarkdown } from './statefile.js';
 
 import {
-  blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN,parseSysex,
+  blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN, parseSysex,
 } from './protocol.js';
 
 const $ = (id) => document.getElementById(id);

@@ -10,7 +10,7 @@ Interface in English, Português, Español and Français (⚙ Settings → Langu
 
 [Leia em português](README.pt.md)
 
-## What it does (version 0.17.2)
+## What it does (version 0.17.3)
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -26,7 +26,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 - **Setup** (global settings: Config, Audio/I/O, input levels, output EQs, MIDI/Remote) and **Controllers** (LFOs, ADSR, sequencer, envelope, scene controllers).
 - **Backup**: save the current preset, a range of presets or all of them, and the system settings (global + foot controller) to `.syx` files.
 - **IRs**: import User Cab `.syx` files directly to the unit (one or many, into empty slots).
-- **Tempo**, **tuner**, **looper**, and a **MIDI monitor**.
+- **Tempo**, **tuner**, **looper**, and a **MIDI monitor** (copy the log, or decode parameter messages into block · parameter = value).
 - **Demo mode** with a simulated FM9, to try it without the unit.
 
 ### Block parameters, without Wine

@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import { buildSysex, parseSysex, checksum, cmd, to14, from14, blockInfo, presetChangeMessages, FN } from '../app/protocol.js';
 import { FM9Device } from '../app/device.js';
 import { createFakeMIDIAccess } from '../app/simulator.js';
-import { GLOBAL_PARAMS, splitPresetDumps, frameOk } from '../app/protocol.js';
+import { GLOBAL_PARAMS, splitPresetDumps, frameOk, dumpCmd } from '../app/protocol.js';
 import { parseXml, extractExe } from '../app/defsbuilder.js';
 import { lzmaDecodeRaw } from '../app/lzma.js';
 import { irRaw, irNumber } from '../app/irpicker.js';
+import { describeEdit } from '../app/sysexdecode.js';
+import { familyKey } from '../app/editor.js';
 import { compCurve, gateCurve, dynamicsTrace, kneeWidth, lfoValue, lfoTrace, adsrTrace, echoTaps, decayDbAt, filterDb, filterKind, graphKind } from '../app/blockgraphs.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -431,8 +433,19 @@ await test('backup: um preset (0x77/0x78/0x79) e o sistema (0x51/0x52/0x53)', as
   assert.equal(parts.length, 1);
   assert.equal(parts[0].frames.length, 10);
   assert.ok(parts[0].frames.every(frameOk));
+  assert.deepEqual([...dumpCmd.preset(0x12, 401)].slice(5, 9), [0x03, 3, 17, 0]);
   const sys = await dev.backupSystem();
   assert.ok(sys && sys[5] === 0x51 && sys[sys.length - 7 - 4] !== undefined);
+  // sem o rodapé 0x53: acaba quando a FM9 se cala
+  dev.access._fm9.noSystemFooter = true;
+  const sys2 = await dev.backupSystem();
+  assert.ok(sys2 && sys2[5] === 0x51 && sys2.length === 11 + 4 * 3082, `tamanho ${sys2?.length}`);
+  // o que se pediu durante o backup é enviado depois
+  const pending = dev.backupPreset(5);
+  dev.send(cmd.getTempo(dev.model));
+  await pending;
+  await wait(200);
+  assert.equal(dev.queue.length, 0);
   dev.disconnect();
   dev.access._fm9.stop();
 });
@@ -499,6 +512,17 @@ await test('números das IRs: #1 é o valor 0 em todos os bancos (issue #3)', ()
     assert.equal(irNumber(bank, 3), 4); // a FM9 mostra User 4 para o valor 3
     assert.equal(irNumber(bank, irRaw(bank, 195)), 195);
   }
+});
+
+await test('monitor MIDI: descrever parâmetros (PR #5)', () => {
+  const defs = { families: { COMP: { params: { 0: { kind: 0x30, min: -60, max: 20, scale: 1, step: 0.1, values: [] }, 9: { kind: 0x10, min: 0, max: 1, values: ['OFF', 'ON'] } },
+    variants: [{ pages: [{ name: 'Basic', controls: [{ label: 'Threshold', param: 0 }, { label: 'Auto', param: 9 }] }] }] } } };
+  const ctx = { defs, familyKey, blockInfo };
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 0, value: 0.5 }, 'out', ctx), '-> Compressor 1 · Threshold = -20.0');
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 9, value: 1 }, 'in', ctx), '<- Compressor 1 · Auto = ON');
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 0, text: '-12.0 dB' }, 'in', ctx), '<- Compressor 1 · Threshold = -12.0 dB');
+  assert.equal(describeEdit({ type: 'edit', block: 46, param: 77, value: 0 }, 'in', ctx), null);
+  assert.equal(describeEdit({ type: 'tempo' }, 'in', ctx), null);
 });
 
 console.log(`\n${passed} testes passaram`);
