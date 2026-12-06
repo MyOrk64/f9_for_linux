@@ -148,6 +148,11 @@ export class FM9Device extends EventTarget {
       this.sending = false;
       return;
     }
+    // durante um backup não se envia nada: o resto fica na fila até ele acabar
+    if (this._bulk) {
+      this.sending = false;
+      return;
+    }
     this.sending = true;
     this.sendNow(this.queue.shift());
     setTimeout(() => this.flush(), this.sendGap ?? SEND_GAP_MS);
@@ -485,35 +490,56 @@ export class FM9Device extends EventTarget {
 
   // ---------------------------------------------------------------- backups
   // Pede um backup e junta as mensagens até ao rodapé. Devolve os bytes do .syx (ou null).
+  // Enquanto a FM9 envia o backup, a app não manda mais nada (pedidos pelo meio podiam bloquear a
+  // ligação MIDI; issue #4). Antes de pedir, espera que a fila esvazie e que a FM9 esteja calada.
   requestDump(kind, msg, timeout = 4000) {
     const spec = DUMP[kind];
-    const run = () => new Promise((resolve) => {
-      if (!this.state.connected) { resolve(null); return; }
-      let frames = [];
-      let timer = null;
-      const finish = (ok) => {
-        clearTimeout(timer);
-        this._bulk = null;
-        resolve(ok ? new Uint8Array(frames.flat()) : null);
-      };
-      const arm = () => { clearTimeout(timer); timer = setTimeout(() => finish(false), timeout); };
-      this._bulk = {
-        fns: [spec.head, spec.chunk, spec.foot],
-        onFrame: (b) => {
-          if (!frameOk(b)) { finish(false); return; }
-          if (b[5] === spec.head) frames = [b];
-          else if (frames.length) frames.push(b);
-          arm();
-          if (b[5] === spec.foot && frames.length) finish(true);
-        },
-      };
-      arm();
-      this.send(msg);
-    });
+    const run = async () => {
+      if (!this.state.connected) return null;
+      await this.waitIdle();
+      return new Promise((resolve) => {
+        let frames = [];
+        let timer = null;
+        const finish = (ok) => {
+          clearTimeout(timer);
+          this._bulk = null;
+          this._lastBulk = Date.now();
+          if (this.queue.length && !this.sending) this.flush();
+          resolve(ok ? new Uint8Array(frames.flat()) : null);
+        };
+        // sem rodapé (SYSTEM): acaba quando a FM9 se cala depois de ter enviado alguma coisa
+        const arm = () => {
+          clearTimeout(timer);
+          const quietDone = spec.quiet && frames.length > 1;
+          timer = setTimeout(() => finish(quietDone), quietDone ? spec.quiet : timeout);
+        };
+        this._bulk = {
+          fns: [spec.head, spec.chunk, spec.foot],
+          onFrame: (b) => {
+            this._lastBulk = Date.now();
+            if (!frameOk(b)) { finish(false); return; }
+            if (b[5] === spec.head) frames = [b];
+            else if (frames.length) frames.push(b);
+            if (b[5] === spec.foot && frames.length) { finish(true); return; }
+            arm();
+          },
+        };
+        arm();
+        this.sendNow(msg);
+      });
+    };
     // um backup de cada vez, e depois dos pedidos que já estão na fila
     const p = (this._qchain || Promise.resolve()).then(run, run);
     this._qchain = p;
     return p;
+  }
+
+  // espera que a fila de envio esvazie e que não chegue nada de um backup há 300 ms
+  async waitIdle(maxMs = 5000) {
+    const end = Date.now() + maxMs;
+    while (Date.now() < end && (this.queue.length || this.sending || Date.now() - (this._lastBulk || 0) < 300)) {
+      await new Promise((r) => setTimeout(r, 40));
+    }
   }
 
   // backup de um preset (0-based), tal como guardado na FM9
@@ -784,6 +810,11 @@ export class FM9Device extends EventTarget {
     const d = this._bulk;
     if (d && bytes.length > 7 && bytes[4] === this.model && d.fns.includes(bytes[5])) {
       d.onFrame(bytes);
+      return;
+    }
+    // restos de um backup que já acabou (ou foi abandonado): ignora, mas conta como "FM9 ocupada"
+    if (!d && bytes.length > 1000 && bytes[4] === this.model && [0x77, 0x78, 0x79, 0x51, 0x52, 0x53].includes(bytes[5])) {
+      this._lastBulk = Date.now();
       return;
     }
 

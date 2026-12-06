@@ -545,13 +545,17 @@ export const modCmd = {
 //   Sistema: pedido fn 0x43 sem dados
 //            resposta 0x51 (cabeçalho) + 0x52 × N + 0x53 (rodapé): definições globais e foot controller
 // ---------------------------------------------------------------------------
+// PRESET: um preset guardado (0x77 + N×0x78 + 0x79, ~24,7 KB).
+// SYSTEM: 0x51 + N×0x52 (+ 0x53). Há capturas com e sem o rodapé 0x53, por isso o fim também se
+// deteta pelo silêncio (quiet ms sem mensagens novas depois de pelo menos uma parte).
 export const DUMP = {
   PRESET: { request: 0x03, head: 0x77, chunk: 0x78, foot: 0x79 },
-  SYSTEM: { request: 0x43, head: 0x51, chunk: 0x52, foot: 0x53 },
+  SYSTEM: { request: 0x43, head: 0x51, chunk: 0x52, foot: 0x53, quiet: 1500 },
 };
 
 export const dumpCmd = {
-  preset: (m, n) => buildSysex(m, DUMP.PRESET.request, [(n >> 7) & 0x7f, n & 0x7f]),
+  // F0 00 01 74 12 03 [nº alto] [nº baixo] 00 cs F7 — o terceiro byte (0) faz parte do pedido (issue #4)
+  preset: (m, n) => buildSysex(m, DUMP.PRESET.request, [(n >> 7) & 0x7f, n & 0x7f, 0x00]),
   system: (m) => buildSysex(m, DUMP.SYSTEM.request, []),
 };
 

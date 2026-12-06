@@ -94,6 +94,9 @@ export class BackupDialog {
         this.status(t('Reading preset {n}…', { n: presetLabel(n) }) + ` (${n - a + 1}/${b - a + 1})`);
         const bytes = await dev.backupPreset(n);
         if (bytes) parts.push(bytes); else failed.push(presetLabel(n));
+        // a FM9 deixou de responder: pára, em vez de continuar a pedir os restantes
+        if (failed.length >= 3 && !parts.length) break;
+        if (!dev.state.connected) break;
       }
       this.progress(1);
       if (!parts.length) { this.status(t('The FM9 did not send the preset.'), 'error'); return; }

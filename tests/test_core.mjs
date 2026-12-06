@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildSysex, parseSysex, checksum, cmd, to14, from14, blockInfo, presetChangeMessages, FN } from '../app/protocol.js';
 import { FM9Device } from '../app/device.js';
 import { createFakeMIDIAccess } from '../app/simulator.js';
-import { GLOBAL_PARAMS, splitPresetDumps, frameOk } from '../app/protocol.js';
+import { GLOBAL_PARAMS, splitPresetDumps, frameOk, dumpCmd } from '../app/protocol.js';
 import { parseXml, extractExe } from '../app/defsbuilder.js';
 import { lzmaDecodeRaw } from '../app/lzma.js';
 import { irRaw, irNumber } from '../app/irpicker.js';
@@ -431,8 +431,19 @@ await test('backup: um preset (0x77/0x78/0x79) e o sistema (0x51/0x52/0x53)', as
   assert.equal(parts.length, 1);
   assert.equal(parts[0].frames.length, 10);
   assert.ok(parts[0].frames.every(frameOk));
+  assert.deepEqual([...dumpCmd.preset(0x12, 401)].slice(5, 9), [0x03, 3, 17, 0]);
   const sys = await dev.backupSystem();
   assert.ok(sys && sys[5] === 0x51 && sys[sys.length - 7 - 4] !== undefined);
+  // sem o rodapé 0x53: acaba quando a FM9 se cala
+  dev.access._fm9.noSystemFooter = true;
+  const sys2 = await dev.backupSystem();
+  assert.ok(sys2 && sys2[5] === 0x51 && sys2.length === 11 + 4 * 3082, `tamanho ${sys2?.length}`);
+  // o que se pediu durante o backup é enviado depois
+  const pending = dev.backupPreset(5);
+  dev.send(cmd.getTempo(dev.model));
+  await pending;
+  await wait(200);
+  assert.equal(dev.queue.length, 0);
   dev.disconnect();
   dev.access._fm9.stop();
 });
