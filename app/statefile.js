@@ -175,7 +175,15 @@ function normalizeState(state) {
         const channels = {};
         for (const [ch, channelValue] of Object.entries(chans)) {
           const cn = channelName(ch);
-          channels[cn] = { params: normalizeParams(channelValue?.params) };
+          if (channelValue?.registers && typeof channelValue.registers === 'object') {
+            const registers = {};
+            for (const [rid, register] of Object.entries(channelValue.registers)) {
+              if (!register || typeof register !== 'object') continue;
+              const id = String(register.id ?? rid);
+              registers[id] = { id, name: String(register.name ?? id), params: normalizeParams(register.params) };
+            }
+            channels[cn] = { registers };
+          } else channels[cn] = { params: normalizeParams(channelValue?.params) };
         }
         if (Object.keys(channels).length)
           blocks[String(bid)] = {
@@ -356,8 +364,20 @@ function validateDoc(doc, defs) {
             unknown.push(`Kanal ${sn}/${bid}/${ch}`);
             continue;
           }
-          const accepted = addParams(bid, channel.params, `${sn}/${bid}/${cn}`);
-          if (accepted.length) channels[cn] = { params: accepted };
+          if (channel.registers && typeof channel.registers === 'object' && !Array.isArray(channel.registers)) {
+            const registers = {};
+            for (const [rid, register] of Object.entries(channel.registers)) {
+              if (!register || typeof register !== 'object' || Array.isArray(register)) continue;
+              const id = String(register.id ?? rid);
+              const accepted = addParams(bid, register.params, `${sn}/${bid}/${cn}/${id}`);
+              if (accepted.length) registers[id] = { id, name: String(register.name ?? id), params: accepted };
+            }
+            if (Object.keys(registers).length) channels[cn] = { registers };
+          } else {
+            // Legacy channels contained parameters directly; retain import support.
+            const accepted = addParams(bid, channel.params, `${sn}/${bid}/${cn}`);
+            if (accepted.length) channels[cn] = { params: accepted };
+          }
         }
         if (Object.keys(channels).length)
           blocks[bid] = {
@@ -675,7 +695,13 @@ export function exportXML(state) {
       );
       for (const [ch, c] of Object.entries(b.channels)) {
         out.push(`          <channel id="${ch}">`);
-        out.push(...xmlParamLines(c.params, '            '));
+        if (c.registers) {
+          for (const [rid, register] of Object.entries(c.registers)) {
+            out.push(`            <register id="${xmlEscape(register.id ?? rid)}" name="${xmlEscape(register.name)}">`);
+            out.push(...xmlParamLines(register.params, '              '));
+            out.push('            </register>');
+          }
+        } else out.push(...xmlParamLines(c.params, '            '));
         out.push('          </channel>');
       }
       out.push('        </block>');
@@ -736,7 +762,17 @@ export function importXML(text, defs) {
                   : raw,
             });
           }
-          channels[ch] = { params };
+          const registers = {};
+          for (const rm of cm[2].matchAll(/<register\b([^>]*)>([\s\S]*?)<\/register>/g)) {
+            const rid = xmlAttr(rm[1], 'id'), rname = xmlAttr(rm[1], 'name', false) || rid;
+            const rparams = [];
+            for (const m of rm[2].matchAll(/<param\b([^>]*?)(?:\/>|>([\s\S]*?)<\/param>)/g)) {
+              const a = m[1], id = xmlAttr(a, 'id'), type = xmlAttr(a, 'type', false), raw = xmlUnescape(xmlAttr(a, 'value', false) ?? m[2] ?? '');
+              rparams.push({ id, name: xmlAttr(a, 'name', false) || `Param ${id}`, unit: xmlAttr(a, 'unit', false) || '', value: type === 'number' || (type === undefined && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) ? Number(raw) : raw });
+            }
+            registers[rid] = { id: rid, name: rname, params: rparams };
+          }
+          channels[ch] = Object.keys(registers).length ? { registers } : { params };
         }
         blocks[bid] = {
           name: xmlAttr(bm[1], 'name', false) || defaultBlockName(bid),
@@ -837,17 +873,16 @@ export function exportMarkdown(state, defs) {
         '',
       );
       for (const [ch, c] of Object.entries(block.channels)) {
-        out.push(
-          `#### Kanal ${ch}`,
-          '',
-          '| ID | Parameter | Wert | Einheit |',
-          '|---:|---|---:|---|',
-        );
-        for (const [pid, p] of Object.entries(c.params))
-          out.push(
-            `| ${markdownEscape(p.id ?? pid)} | ${markdownEscape(p.name || parameterLabel(bid, pid, p, defs))} | ${markdownEscape(p.value)} | ${markdownEscape(p.unit)} |`,
-          );
-        out.push('');
+        out.push(`#### Kanal ${ch}`, '');
+        const registerRows = c.registers
+          ? Object.entries(c.registers).map(([rid, r]) => [rid, r.name, r.params])
+          : [['other', 'Other', c.params]];
+        for (const [rid, rname, params] of registerRows) {
+          out.push(`##### Register ${markdownEscape(rid)} — ${markdownEscape(rname)}`, '', '| ID | Parameter | Wert | Einheit |', '|---:|---|---:|---|');
+          for (const [pid, p] of Object.entries(params || {}))
+            out.push(`| ${markdownEscape(p.id ?? pid)} | ${markdownEscape(p.name || parameterLabel(bid, pid, p, defs))} | ${markdownEscape(p.value)} | ${markdownEscape(p.unit)} |`);
+          out.push('');
+        }
       }
     }
   }
@@ -907,9 +942,11 @@ export function importMarkdown(text, defs) {
     );
   }
   const scenes = {},
-    heads = [...src.matchAll(/^#{2,4} .*$/gm)];
+    heads = [...src.matchAll(/^#{2,5} .*$/gm)];
   let currentScene = null,
-    currentBlock = null;
+    currentBlock = null,
+    currentChannel = null,
+    currentRegister = null;
   for (let i = 0; i < heads.length; i++) {
     const line = heads[i][0],
       level = (/^#+/.exec(line) || [''])[0].length;
@@ -922,6 +959,8 @@ export function importMarkdown(text, defs) {
         blocks: {},
       };
       currentBlock = null;
+      currentChannel = null;
+      currentRegister = null;
     } else if (level === 3) {
       const m = /^### (.*) \(ID (\d+)\)\s*$/.exec(line);
       if (!m || currentScene === null) continue;
@@ -930,11 +969,13 @@ export function importMarkdown(text, defs) {
         name: mdUnescape(m[1]),
         channels: {},
       };
+      currentChannel = null; currentRegister = null;
     } else if (level === 4) {
       const m = /^#### Kanal ([A-D])\s*$/.exec(line);
       if (!m || currentScene === null || currentBlock === null) continue;
-      const channelName = m[1],
-        start = heads[i].index + line.length,
+      const channelName = m[1];
+      currentChannel = channelName; currentRegister = null;
+      const start = heads[i].index + line.length,
         end = heads[i + 1]?.index ?? src.length,
         section = src.slice(start, end),
         params = [];
@@ -973,9 +1014,23 @@ export function importMarkdown(text, defs) {
         }
       }
       scenes[currentScene].blocks[currentBlock].channels ??= {};
-      scenes[currentScene].blocks[currentBlock].channels[channelName] = {
-        params,
-      };
+      if (!scenes[currentScene].blocks[currentBlock].channels[channelName])
+        scenes[currentScene].blocks[currentBlock].channels[channelName] = { params };
+    } else if (level === 5) {
+      const m = /^##### Register (.*?) — (.*)\s*$/.exec(line);
+      if (!m || currentScene === null || currentBlock === null || currentChannel === null) continue;
+      const rid = mdUnescape(m[1]), rname = mdUnescape(m[2]);
+      currentRegister = rid;
+      const start = heads[i].index + line.length, end = heads[i + 1]?.index ?? src.length;
+      const section = src.slice(start, end), params = [];
+      for (const row of section.matchAll(/^\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|/gm)) {
+        if (row[1] === 'ID' || row[1].startsWith('---')) continue;
+        const pid = mdUnescape(row[1]), raw = mdUnescape(row[3]);
+        params.push({ id: pid, name: mdUnescape(row[2]), value: /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw) ? Number(raw) : raw, unit: mdUnescape(row[4]) });
+      }
+      const channel = scenes[currentScene].blocks[currentBlock].channels[currentChannel] ??= { registers: {} };
+      channel.registers ??= {};
+      channel.registers[rid] = { id: rid, name: rname, params };
     }
   }
   return validateDoc(

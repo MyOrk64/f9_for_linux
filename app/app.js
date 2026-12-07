@@ -15,6 +15,20 @@ import {
   blockInfo, presetLabel, NUM_PRESETS, setPresetOffset, NUM_SCENES, CHANNEL_NAMES, NOTE_NAMES, LOOPER_BITS, hex, FN, parseSysex,
 } from './protocol.js';
 
+// true: exporta apenas a página/register actualmente visível no editor.
+// false: percorre todas as 8 cenas e canais A-D; a cena/canais iniciais são repostos.
+const EXPORT_UNIT_NAMES = { 0: '', 1: 'dB', 2: 'Hz', 3: 'BPM', 4: 'ms', 5: '%', 6: '°', 7: 'st', 8: 'µs', 10: '°' };
+
+
+// 4 = currentPreset.scenes[1-8].blocks[..].channel[A..D].Register[..].Parameter[..]
+// 3 = currentPreset.currentScene.blocks[..].channel[A..D].Register[..].Parameter[..]
+// 2 = currentPreset.currentScene.currnetBblock.channel[A..D[A..D].Register[..].Parameter[..]
+// 1 = currentPreset.currentScene.currnetBblock.currentChannel.Register[..].Parameter[..]
+// 0 = currentPreset.currentScene.currnetBblock.currentChannel.currentRegister.Parameter[..]
+
+//-1 = currentPreset.currentScene.currnetBblock.currentChannel.currentRegister.Parameter[..] old version
+const EXPORT_DEPTH_FILTER = 2;  // IR-NAMES & NUMBER are def...
+
 const $ = (id) => document.getElementById(id);
 const HIDDEN_CATEGORIES = new Set(['system', 'io']);
 const CATEGORY_ORDER = [
@@ -383,47 +397,144 @@ function queueLog() {
 }
 
 
-function collectPresetState() {
-  const preset = { ...device.state.preset };
-  const blocks = {};
-  const unitNames = { 0: '', 1: 'dB', 2: 'Hz', 3: 'BPM', 4: 'ms', 5: '%', 6: '°', 7: 'st', 8: 'µs', 10: '°' };
-  for (const block of device.state.blocks || []) {
-    const info = blockInfo(block.id);
-    let familyKey = info.category === 'modifier' ? 'MODIFIER'
-      : info.key === 'GLOBAL' ? 'GLOBAL'
-        : info.key === 'CONTROL' ? 'CONTROLLERS'
-          : info.category === 'io' ? (info.key.startsWith('OUTPUT') ? 'OUTPUT' : 'INPUT')
-            : ({ amp: 'DISTORT', drive: 'FUZZ', cab: 'CABINET', comp: 'COMP', geq: 'GEQ', peq: 'PEQ', reverb: 'REVERB', delay: 'DELAY', multitap: 'MULTITAP', chorus: 'CHORUS', flanger: 'FLANGER', rotary: 'ROTARY', phaser: 'PHASER', wah: 'WAH', formant: 'FORMANT', volume: 'VOLUME', tremolo: 'TREMOLO', pitch: 'PITCH', filter: 'FILTER', enhancer: 'ENHANCER', mixer: 'MIXER', synth: 'SYNTH', vocoder: 'VOCODER', megatap: 'MEGATAP', crossover: 'CROSSOVER', gate: 'GATE', ringmod: 'RINGMOD', multicomp: 'MULTICOMP', tentap: 'TENTAP', resonator: 'RESONATOR', plex: 'PLEX', fbreturn: 'FDBKRET', multiplexer: 'MULTIPLEXER', irplayer: 'IRPLAYER', looper: 'LOOPER' })[info.category];
-    const fam = familyKey && editor.defs?.families?.[familyKey];
-    if (!fam?.params) continue;
-    const params = {};
-    for (const [paramId, def] of Object.entries(fam.params)) {
-      const st = device.paramState(block.id, Number(paramId));
-      if (!st || st.value === undefined || !Number.isFinite(Number(st.value))) continue;
-      let value;
-      if (def.values?.length) {
-        const idx = Math.round(st.value * (def.values.length - 1));
-        value = def.values[idx] ?? String(idx);
-      } else {
-        const real = (def.kind & 0xf0) === 0x40
-          ? def.min * (def.max / def.min) ** st.value
-          : def.min + st.value * (def.max - def.min);
-        value = real * (Number(def.scale) || 1);
-      }
-      let name = `Param ${paramId}`;
-      outer: for (const variant of fam.variants || []) for (const page of variant.pages || []) {
-        const ctl = (page.controls || []).find((c) => c.param === Number(paramId));
-        if (ctl) { name = ctl.label; break outer; }
-      }
-      params[paramId] = { name, unit: unitNames[def.unit] ?? '', value };
+function exportFamilyFor(info) {
+  return familyKey(info);
+}
+
+function registerForParam(fam, paramId) {
+  for (const variant of fam?.variants || []) {
+    for (const page of variant.pages || []) {
+      if ((page.controls || []).some((c) => c.param === Number(paramId)))
+        return { id: String(page.id ?? page.name), name: String(page.name ?? page.id) };
     }
-    // The export format represents channels as nodes below each block.
-    const activeChannel = typeof block.channel === 'string' && /^[A-D]$/.test(block.channel)
-      ? block.channel : String.fromCharCode(65 + Number(block.channel ?? 0));
-    if (Object.keys(params).length) blocks[block.id] = { name: info.name || String(block.id), channels: { [activeChannel]: { params } } };
   }
-  const scene = Number(device.state.scene ?? 0) + 1;
-  return { preset, scenes: { [scene]: { name: device.state.sceneNames?.[scene - 1] || `Scene ${scene}`, blocks } } };
+  return { id: 'other', name: 'Other' };
+}
+
+function collectPresetState(visibleOnly = EXPORT_DEPTH_FILTER) {
+  const preset = { ...device.state.preset };
+  const scenes = {};
+  const sceneNums = visibleOnly ? [Number(device.state.scene ?? 0)] : Array.from({ length: NUM_SCENES }, (_, i) => i);
+  for (const sceneIndex of sceneNums) {
+    const blocks = {};
+    for (const block of device.state.blocks || []) {
+      if (visibleOnly && block.id !== editor.block) continue;
+      const info = blockInfo(block.id);
+      const fam = editor.defs?.families?.[exportFamilyFor(info)];
+      if (!fam?.params) continue;
+      const channel = typeof block.channel === 'string' && /^[A-D]$/.test(block.channel)
+        ? block.channel : String.fromCharCode(65 + Number(block.channel ?? 0));
+      const registers = {};
+      for (const [paramId, def] of Object.entries(fam.params)) {
+      //  if (visibleOnly && editor.pageName !== registerForParam(fam, paramId).name) continue;
+        const st = device.paramState(block.id, Number(paramId));
+        if (!st || st.value === undefined || !Number.isFinite(Number(st.value))) continue;
+        let value;
+        if (def.values?.length) {
+          const idx = Math.round(st.value * (def.values.length - 1));
+          value = def.values[idx] ?? String(idx);
+        } else {
+          const real = (def.kind & 0xf0) === 0x40
+            ? def.min * (def.max / def.min) ** st.value
+            : def.min + st.value * (def.max - def.min);
+          value = real * (Number(def.scale) || 1);
+        }
+        let name = def.name || `Param ${paramId}`;
+        outer: for (const variant of fam.variants || []) for (const page of variant.pages || []) {
+          const ctl = (page.controls || []).find((c) => c.param === Number(paramId));
+          if (ctl) { name = ctl.label || name; break outer; }
+        }
+        const reg = registerForParam(fam, paramId);
+        registers[reg.id] ??= { ...reg, params: {} };
+        registers[reg.id].params[paramId] = { id: String(paramId), name, unit: EXPORT_UNIT_NAMES[def.unit] ?? '', value };
+      }
+      if (Object.keys(registers).length)
+        blocks[block.id] = { name: info.name || String(block.id), channels: { [channel]: { registers } } };
+    }
+    scenes[String(sceneIndex + 1)] = {
+      name: device.state.sceneNames?.[sceneIndex] || `Scene ${sceneIndex + 1}`,
+      blocks,
+    };
+  }
+  return { preset, scenes };
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function collectScannedPresetState() {
+  const originalScene = Number(device.state.scene ?? 0);
+  const originalChannels = new Map((device.state.blocks || []).map((b) => [b.id, b.channel ?? 0]));
+  const scenes = {};
+  const defs = editor.defs?.families || {};
+  try {
+    for (let scene = 0; scene < NUM_SCENES; scene++) {
+      if (device.state.scene !== scene && EXPORT_DEPTH_FILTER  <= 3 ) {device.setScene(scene);} else device.setScene(device.state.scene);
+      await wait(350);
+      const blocks = {};
+      // Snapshot after the scene status dump so scene-specific block lists are used.
+      for (let block of [...(device.state.blocks || [])]) {
+        if (EXPORT_DEPTH_FILTER <= 2)  block =  device.state.blocks.find(o => o.id === editor.block);
+        const info = blockInfo(block.id);
+        const fam = defs[exportFamilyFor(info)];
+        if (!fam?.params) continue;
+        const registers = {};
+        for (let channel = 0; channel < block.numChannels; channel++) {
+          const current = typeof block.channel === 'string' ? 'ABCD'.indexOf(block.channel) : Number(block.channel ?? 0);
+          if (EXPORT_DEPTH_FILTER <= 1) channel = current;
+          if (current !== channel) {
+            device.setChannel(block.id, channel);
+            await wait(220);
+          }
+          const paramIds = Object.keys(fam.params).map(Number);
+          device.getParams(block.id, paramIds);
+          // Batch requests are rate-limited by FM9Device; allow answers to arrive, then retain
+          // every available value (some firmware/definition pairs do not answer every ID).
+          //const deadline = Date.now() + Math.min(12000, Math.max(1200, paramIds.length * 90));
+          const deadline = Date.now() + Math.min(1200, Math.max(1200, paramIds.length * 50));
+          while (Date.now() < deadline && paramIds.some((id) => !device.paramState(block.id, id))) {
+             await wait(100);
+          }
+          const paramsByRegister = {};
+          for (const paramId of paramIds) {
+            const st = device.paramState(block.id, paramId), def = fam.params[String(paramId)];
+            if (!st || st.value === undefined || !Number.isFinite(Number(st.value))) continue;
+            let value;
+            if (def.values?.length) value = def.values[Math.round(st.value * (def.values.length - 1))] ?? String(Math.round(st.value * (def.values.length - 1)));
+            else value = ((def.kind & 0xf0) === 0x40 ? def.min * (def.max / def.min) ** st.value : def.min + st.value * (def.max - def.min)) * (Number(def.scale) || 1);
+            let name = def.name || `Param ${paramId}`;
+            outer: for (const variant of fam.variants || []) for (const page of variant.pages || []) {
+              const ctl = (page.controls || []).find((c) => c.param === paramId);
+              if (ctl) { name = ctl.label || name; break outer; }
+            }
+            const reg = registerForParam(fam, paramId);
+            paramsByRegister[reg.id] ??= { ...reg, params: {} };
+            paramsByRegister[reg.id].params[String(paramId)] = { id: String(paramId), name, unit: EXPORT_UNIT_NAMES[def.unit] ?? '', value };
+          }
+          if (Object.keys(paramsByRegister).length)
+            registers[String.fromCharCode(65 + channel)] = { registers: paramsByRegister };
+            if (EXPORT_DEPTH_FILTER <= 1) break;          
+        }
+        if (Object.keys(registers).length)
+          blocks[block.id] = { name: info.name || String(block.id), channels: registers };
+          if (EXPORT_DEPTH_FILTER <= 2) break;
+      }
+
+      scenes[String(scene + 1)] = { name: device.state.sceneNames?.[scene] || `Scene ${scene + 1}`, blocks };
+            if (EXPORT_DEPTH_FILTER <= 3) break;
+    }
+  } catch {
+    console.erro('mist');
+  }  finally {
+    if (device.state.scene !== originalScene) device.setScene(originalScene);
+    await wait(350);
+    for (const [id, channel] of originalChannels) {
+      const current = device.state.blocks.find((b) => b.id === id);
+      const wanted = typeof channel === 'string' ? 'ABCD'.indexOf(channel) : Number(channel);
+      const actual = typeof current?.channel === 'string' ? 'ABCD'.indexOf(current.channel) : Number(current?.channel ?? 0);
+      if (current && wanted !== actual) { device.setChannel(id, wanted); await wait(220); }
+    }
+  }
+  return { preset: { ...device.state.preset }, scenes };
 }
 
 function downloadPreset(format, state) {
@@ -516,20 +627,17 @@ function bind() {
   const backup = new BackupDialog($('backupDialog'), () => device);
 
   $('btnBackup').onclick = () => backup.open();
-  
-    $('btnConvert').onclick = () => {
-    if (!device?.state.preset || device.state.preset.number === null) return;
-    const state = collectPresetState();
-    const filename = `fm9-preset-${state.preset.number}.json`;
-    downloadFile(exportJSON(state), filename, 'application/json;charset=utf-8');
-  };
 
   const exportDialog = $('exportDialog');
   let exportSnapshot = null;
   $('btnConvert').onclick = () => {
     if (!device?.state.preset || device.state.preset.number === null) return;
-    exportSnapshot = collectPresetState();
+    exportSnapshot = null;
+    const formatButtons = [...document.querySelectorAll('[data-export-format]')];
+    formatButtons.forEach((button) => { button.disabled = true; });
     exportDialog.showModal();
+    if (EXPORT_DEPTH_FILTER === -1) {exportSnapshot = collectPresetState(true); formatButtons.forEach((button) => { button.disabled = false; });}
+    else collectScannedPresetState().then((state) => { exportSnapshot = state; formatButtons.forEach((button) => { button.disabled = false; }); }).catch((err) => { console.error('Convert-Scan fehlgeschlagen', err); exportDialog.close(); formatButtons.forEach((button) => { button.disabled = false; }); });
   };
   document.querySelectorAll('[data-export-format]').forEach((button) => {
     button.onclick = () => {
